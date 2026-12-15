@@ -2,7 +2,7 @@
 
 Extracted from `GroupMe_16.42.3.apk` (decompiled with jadx + baksmali).
 
-- **299 HTTP request classes** cataloged (Volley `BaseRequest` hierarchy + call-site recovery), **13 additional non-request classes** (notification models / helpers) in the appendix.
+- **306 HTTP request classes** cataloged (Volley `BaseRequest` hierarchy + call-site recovery), **13 additional non-request classes** (notification models / helpers) in the appendix.
 - No Retrofit, no GraphQL anywhere in the app; all first-party traffic goes through the Volley stack (`com/groupme/net/`) plus a few direct OkHttp/HttpURLConnection surfaces documented in [Non-Volley HTTP surfaces](#non-volley-http-surfaces).
 
 ## First-party hosts
@@ -55,7 +55,7 @@ Hosts observed in the dex (strings/constants), with the code that references the
 | account | 3 |
 | album | 11 |
 | api | 2 |
-| calling | 4 |
+| calling | 8 |
 | change_password | 1 |
 | coco | 3 |
 | contactranking | 7 |
@@ -73,10 +73,10 @@ Hosts observed in the dex (strings/constants), with the code that references the
 | net | 4 |
 | notification | 17 |
 | p002chat | 15 |
-| p003conversation | 4 |
+| p003conversation | 6 |
 | p004groupinvite | 7 |
 | p007util | 1 |
-| postregistration | 3 |
+| postregistration | 4 |
 | powerup | 1 |
 | profile | 15 |
 | push | 1 |
@@ -102,6 +102,7 @@ Hosts observed in the dex (strings/constants), with the code that references the
 - URL: `https://v2.groupme.com/users/{var}`
 - Endpoint builders: `Endpoints.Users.getUpdateUrl(`
 - JSON fields:
+  - `sleep_until`: `Integer.valueOf(this.mNumHours)`
   - `user`: `jsonObject`
 - Body source:
 ```java
@@ -122,7 +123,8 @@ public final byte[] getBody() {
 - URL: `https://api.groupme.com/v3/users/sms_mode`
 - Endpoint builders: `Endpoints.Users.getDeleteSmsModeUrl(`
 - JSON fields:
-  - `duration`: `ALWAYS`
+  - `registration_id`: `this.mRegistrationId`
+  - `duration`: `always`
   - `duration`: `Integer.valueOf(i)`
 - Body source:
 ```java
@@ -318,6 +320,7 @@ public final byte[] getBody() {
 - URL: `https://api.groupme.com/v3/conversations/{var}/albums/media/update?album_id={var}`
 - JSON fields:
   - `media_url`: `this.mediaURL`
+  - `views`: `(Number) 1`
 - Gson-serialized: `(JsonElement) jsonArray`
 - Body source:
 ```java
@@ -385,13 +388,17 @@ public final String getBody() {
 ```
 
 
-### Area: calling (4)
+### Area: calling (8)
 
 #### CallDisconnectRequest
 
 - File: `com/groupme/android/calling/request/CallDisconnectRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
 - Method: `POST`
 - URL: `https://api.groupme.com/v1/conversations/{var}/call/disconnect`
+- JSON fields:
+  - `meeting_type`: `CallType.Companion.toStringValue(type)`
+  - `meeting_id`: `this.callDetails.getCallId()`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -412,8 +419,12 @@ public final byte[] getBody() {
 #### CallHeartbeatRequest
 
 - File: `com/groupme/android/calling/request/CallHeartbeatRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v1/conversations/{var}/call/heartbeat`
+- JSON fields:
+  - `meeting_type`: `CallType.Companion.toStringValue(type)`
+  - `meeting_id`: `this.callDetails.getCallId()`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -443,8 +454,11 @@ public final byte[] getBody() {
 #### DMCallDisconnectRequest
 
 - File: `com/groupme/android/calling/request/DMCallDisconnectRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
 - Method: `POST`
 - URL: `https://api.groupme.com/v1/call/disconnect`
+- JSON fields:
+  - `callee_user_id`: `this.calleeUserId`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -458,6 +472,38 @@ public final byte[] getBody() {
     }
 ```
 
+#### GetACSIdentitiesRequest
+
+- File: `com/groupme/android/calling/request/GetACSIdentitiesRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
+- Response model(s): `ACSUserMapResponse`
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/calling/ui/presentationlogic/CallingViewModel.java`; method=`GET`; url=https://api.groupme.com/v1/conversations/{var}/identities
+
+#### GetCallDetailsRequest
+
+- File: `com/groupme/android/calling/request/GetCallDetailsRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
+- Response model(s): `CallDetails`
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/calling/repository/CallingRepository.java`; method=`GET`; url=https://api.groupme.com/v3/conversations/{var}/call
+
+#### GetDMCallDetailsRequest
+
+- File: `com/groupme/android/calling/request/GetDMCallDetailsRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
+- Response model(s): `DMCallDetails`
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/calling/repository/CallingRepository.java`; method=`GET`; url=https://api.groupme.com/v1/identity/lookup?user_id={var}
+
+#### GetEventCallDetailsRequest
+
+- File: `com/groupme/android/calling/request/GetEventCallDetailsRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
+- Response model(s): `CallDetails`
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/calling/repository/CallingRepository.java`; method=`GET`; url=https://api.groupme.com/v2/conversations/{var}/call/{var}/event
+
 
 ### Area: change_password (1)
 
@@ -469,6 +515,7 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/users/password`
 - JSON fields:
+  - `password_current`: `this.mCurrentPassword`
   - `password`: `this.mNewPassword`
 - Body source:
 ```java
@@ -651,6 +698,7 @@ public final byte[] getBody() {
 - JSON fields:
   - `cardId`: `this.cardId`
   - `cardType`: `this.cardType`
+  - `conversationId`: `this.conversationId`
   - `messageId`: `this.messageId`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
@@ -676,11 +724,13 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://api.groupme.com/v1/copilot/sessions`
 - JSON fields:
+  - `conversationId`: `this.conversationId`
   - `sourceMessageId`: `this.sourceMessageId`
   - `timeZone`: `TimeZone.getDefault().getID()`
   - `locale`: `Locale.getDefault().toLanguageTag()`
   - `sourceMessageText`: `this.sourceMessageText`
   - `type`: `image`
+  - `url`: `str2`
   - `sourceMessageAttachments`: `jsonArray`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
@@ -804,6 +854,7 @@ public final byte[] getBody() {
 - JSON fields:
   - `text`: `this.text`
   - `type`: `image`
+  - `url`: `str2`
   - `attachments`: `jsonArray`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
@@ -908,6 +959,7 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://api.groupme.com/v1/copilot/sessions`
 - JSON fields:
+  - `conversationId`: `this.conversationId`
   - `copilotMessageId`: `this.copilotMessageId`
   - `partId`: `this.partId`
   - `text`: `this.text`
@@ -936,6 +988,7 @@ public final byte[] getBody() {
 - JSON fields:
   - `messageId`: `this.messageId`
   - `partId`: `this.partId`
+  - `reaction`: `this.reaction.getValue()`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -1037,11 +1090,17 @@ public final byte[] getBody() {
   - `image_url`: ``
   - `name`: `this.mUpdatedEvent.name`
   - `description`: `this.mUpdatedEvent.description`
+  - `timezone`: `this.mUpdatedEvent.timezone`
+  - `is_all_day`: `this.mUpdatedEvent.is_all_day`
+  - `start_at`: `this.mUpdatedEvent.start_at`
   - `end_at_set`: `this.mUpdatedEvent.end_at_set`
-  - ``: `GroupMeContract.EventColumns.RSVP_DEADLINE`
+  - `end_at`: `this.mUpdatedEvent.end_at`
+  - `rsvp_deadline`: ``
+  - `rsvp_deadline`: `str4`
   - `lat`: `this.mUpdatedEvent.location.lat`
   - `lng`: `this.mUpdatedEvent.location.lng`
   - `name`: `this.mUpdatedEvent.location.name`
+  - `scheduled_call`: `bool3`
   - `visibility`: `this.mUpdatedEvent.visibility`
   - `title`: `event3.name`
   - `title`: `event3.album.title`
@@ -1333,6 +1392,9 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Response model(s): `EventNonMembers`
 - Method: `POST`
+- JSON fields:
+  - `response`: `this.joinQuestionResponse`
+  - `answer`: `jsonObject2`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -1513,7 +1575,8 @@ public final String getBody() {
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
 - JSON fields:
   - `join_question`: `(String) null`
-  - `type`: `VALUE_QUESTION_TYPE`
+  - `type`: `join_reason/questions/text`
+  - `text`: `this.mJoinQuestion`
   - `join_question`: `jsonObject2`
 
 #### ChangeMessageDeletionModeRequest
@@ -1565,7 +1628,8 @@ public final byte[] getBody() {
 - Extends: `ModifyGroupRequest`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
-- Request body: none observed
+- JSON fields:
+  - `requires_approval`: `Boolean.valueOf(this.mRequireAproval)`
 
 #### ChangeShowJoinQuestionRequest
 
@@ -1573,7 +1637,8 @@ public final byte[] getBody() {
 - Extends: `ModifyGroupRequest`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
-- Request body: none observed
+- JSON fields:
+  - `show_join_question`: `Boolean.valueOf(this.mRequireJoinQuestion)`
 
 #### ChangeVisibilityRequest
 
@@ -1692,6 +1757,9 @@ public final byte[] getBody() {
 - Response model(s): `DirectoryMemberProfileResponse`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v3/directories/user/membership`
+- JSON fields:
+  - `graduation_year`: `this.memberProfile.getGraduationYear()`
+  - `campus_profile_visibility`: `this.memberProfile.getCampusProfileVisibility()`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -1943,6 +2011,9 @@ public final byte[] getBody() {
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
 - JSON fields:
   - `type`: `emoji`
+  - `pack_id`: `Integer.valueOf(this.mEmoji.getPackId())`
+  - `pack_index`: `Integer.valueOf(this.mEmoji.getPackOffset())`
+  - `like_icon`: `jsonObject`
 
 #### GroupLikeIconResetRequest
 
@@ -2000,6 +2071,7 @@ public final byte[] getBody() {
 - URL: `https://api.groupme.com/v3/groups/{var}/join`
 - JSON fields:
   - `response`: `this.mJoinQuestionResponse`
+  - `share_token`: `this.mShareToken`
   - `directory_id`: `this.mDirectoryId`
   - `answer`: `jsonObject2`
 - Body source:
@@ -2171,6 +2243,8 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
 - URL: `{var}`
+- JSON fields:
+  - `approval`: `Boolean.valueOf(this.mApprove)`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2202,6 +2276,9 @@ public final byte[] getBody() {
 - Response model(s): `ProcessPendingMembersResponse`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{var}/members/approvals`
+- JSON fields:
+  - `approval`: `this.mIsApprove ? "approve" : "deny"`
+  - `membership_ids`: `jsonArray`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2277,7 +2354,7 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Response model(s): `Group`, `Group.SingleResponse`
 - Method: `POST`
-- URL: `https://api.groupme.com/v3/groups/{var}?include={var}`
+- URL: `https://api.groupme.com/v3/groups/{var}/share_link/reset`
 - Endpoint builders: `Endpoints.Groups.getUrl(`
 - Body source:
 ```java
@@ -2285,8 +2362,6 @@ public final byte[] getBody() {
         return null;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/GroupPreferences.java`
 
 #### SaveUserMajorsRequest
 
@@ -2294,6 +2369,8 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v3/directories/user/majors`
+- JSON fields:
+  - `codes`: `jsonArray`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2401,6 +2478,8 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v3/groups/{var}/sports_team`
+- JSON fields:
+  - `team`: `this.packedTeam`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2419,7 +2498,8 @@ public final byte[] getBody() {
 - Response model(s): `Group`, `Group.SingleResponse`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
-- Request body: none observed
+- JSON fields:
+  - `share`: `Boolean.valueOf(this.mShareable)`
 
 #### SportsMomentData
 
@@ -2445,8 +2525,12 @@ public final String getBody() {
   - `image_url`: `this.mImageServiceUrl`
   - `description`: `this.mGroupTopic.trim()`
   - `type`: `this.mGroupType`
+  - `share`: `Boolean.valueOf(this.mIsShareEnabled)`
   - `directory_id`: `this.mDirectoryId`
   - `visibility`: `this.mVisibility`
+  - `expires_in_hours`: `num`
+  - `chaos`: `Boolean.TRUE`
+  - `event_details`: `asJsonObject`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2504,6 +2588,9 @@ public final byte[] getBody() {
 - URL: `https://api.groupme.com/v3/groups/{group_id}/subgroups/{topic_id}`
 - JSON fields:
   - `type`: `emoji`
+  - `pack_id`: `Integer.valueOf(this.mEmoji.getPackId())`
+  - `pack_index`: `Integer.valueOf(this.mEmoji.getPackOffset())`
+  - `like_icon`: `jsonObject`
 
 #### TopicLikeIconResetRequest
 
@@ -2555,6 +2642,7 @@ public final byte[] getBody() {
   - `nickname`: `str`
   - `avatar_url`: `(String) null`
   - `avatar_url`: `this.mAvatarUrl`
+  - `membership`: `jsonObject2`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2603,6 +2691,10 @@ public final byte[] getBody() {
 - Response model(s): `SystemMessageSettings`, `Group.SingleResponse`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v3/groups/{var}/settings`
+- JSON fields:
+  - `all_notifications`: `Boolean.valueOf(this.allNotifications)`
+  - `categories`: `jsonObject3`
+  - `system_message_settings`: `jsonObject2`
 - Gson-serialized: `categories`
 - Body source:
 ```java
@@ -2637,12 +2729,16 @@ public final byte[] getBody() {
 - File: `com/groupme/android/group/UpdateThemeRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - JSON fields:
+  - `Title`: `this.title`
+  - `Copyright`: `this.copyright`
+  - `BackstageUrl`: `str`
   - `theme_id`: `str2`
   - `theme_custom_url`: `str3 != null ? str3 : ""`
   - `theme_id`: ``
   - `theme_custom_url`: ``
   - `theme_id`: `this.themeId`
   - `theme_custom_url`: `this.themeUrl`
+  - `chat_theme_data`: `this.metaData.toJson()`
 - Gson-serialized: ``; ``
 - Body source:
 ```java
@@ -2676,7 +2772,7 @@ public final byte[] getBody() {
     }
 ```
 - Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p002chat/theme/ChatThemePreviewViewModel.java`; nearby path fragments: `https://`, `/groups/`, `/subgroups/`, `https://`, `/conversations/`, `/theme`
+  - `com/groupme/android/p002chat/theme/ChatThemePreviewViewModel.java`; url=https://api.groupme.com/v3/groups/{var}/update; nearby path fragments: `https://`, `/groups/`, `/subgroups/`, `https://`, `/conversations/`, `/theme`
 
 #### UpdateTopicRequest
 
@@ -2851,10 +2947,13 @@ public final byte[] getBody() {
 - Endpoint builders: `Endpoints.Users.getDeleteSmsModeUrl(`
 - JSON fields:
   - `username`: `this.mEmail.trim()`
+  - `password`: `this.mPassword`
   - `grant_type`: `UpdateProfileRequest.KEY_PASSWORD`
   - `app_id`: `Installation.getPlatformId()`
   - `app_version`: `Integer.toString(Configuration.getInstance().getVersionCode())`
   - `device_id`: `Installation.getOrCreateDeviceId(this.mContext)`
+  - `code`: `this.mCode`
+  - `verification`: `jsonObject2`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2878,6 +2977,7 @@ public final byte[] getBody() {
 #### MediaUploadUrlRequest
 
 - File: `com/groupme/android/media/MediaUploadUrlRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
 - Response model(s): `UploadUrlsModel`
 - Method: `POST`
 - URL: `https://m.groupme.com{var}/uploads`
@@ -3001,11 +3101,15 @@ public final byte[] getBody() {
 - Endpoint builders: `Endpoints.Messages.postUrl(`
 - JSON fields:
   - `type`: `Message.Attachment.TYPE_AUDIO`
+  - `url`: `mediaAttachment.getMediaUrl()`
+  - `peaks`: `mediaAttachment.getWaveform()`
+  - `transcript_url`: `mediaAttachment.getTranscriptUrl()`
   - `type`: `Message.Attachment.TYPE_FILE`
   - `file_id`: `str`
   - `type`: `emoji`
   - `placeholder`: `str`
   - `type`: `image`
+  - `url`: `str`
   - `blur_hash`: `str3`
   - `source_url`: `str2`
   - `locale`: `locale.toLanguageTag()`
@@ -3195,6 +3299,9 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/verifications/{var}/confirm`
+- JSON fields:
+  - `pin`: `this.mPin`
+  - `verification`: `jsonObject2`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -3214,7 +3321,10 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/user/mfa/channel`
 - JSON fields:
-  - `phone_number`: `KEY_METHOD`
+  - `method`: `phone_number`
+  - `code`: `this.mCode`
+  - `channel`: `jsonObject2`
+  - `verification`: `jsonObject3`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -3237,6 +3347,11 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/verifications/{var}/initiate`
+- JSON fields:
+  - `client_id`: `this.mClientId`
+  - `method`: `sms`
+  - `method`: `email`
+  - `verification`: `jsonObject2`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -3750,7 +3865,25 @@ public final byte[] getBody() {
 - Query params: `limit`, `ll`, `near`, `query`
 
 
-### Area: p003conversation (4)
+### Area: p003conversation (6)
+
+#### GetChatsRequest
+
+- File: `com/groupme/android/p003conversation/GetChatsRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
+- Response model(s): `Chat.IndexResponse`
+- Method: `GET`
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/p003conversation/ConversationUtils.java`; url=https://api.groupme.com/v3/chats?page={var}&per_page={var}&include=unread_count
+
+#### GetGroupsRequest
+
+- File: `com/groupme/android/p003conversation/GetGroupsRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
+- Response model(s): `Group.IndexResponse`
+- Method: `GET`
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/p003conversation/ConversationUtils.java`; url=https://api.groupme.com/v3/groups?page={var}&per_page={var}&omit=memberships&include=unread_count; nearby path fragments: `v3/groups`
 
 #### GetPinnedConversationsRequest
 
@@ -3805,6 +3938,8 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v4/pinned_conversations`
+- JSON fields:
+  - `pinned_conversation_ids`: `jsonArray`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -3911,7 +4046,15 @@ public final byte[] getBody() {
 - Method: `GET`
 
 
-### Area: postregistration (3)
+### Area: postregistration (4)
+
+#### ContactsBatchResultRequest
+
+- File: `com/groupme/android/postregistration/repository/ContactsBatchResultRequest.java`
+- Extends: `BaseAuthenticationRequestWithRetry`
+- Response model(s): `Relationship.IndexResponse`
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/postregistration/repository/PostRegistrationRepository.java`; method=`GET`; url=https://api.groupme.com/v4/relationships/batch/{var}?is_active_last_30_days=true
 
 #### GroupSuggestionsRequest
 
@@ -3933,6 +4076,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/postregistration/repository/PostRegistrationRepository.java`
 - Method: `PUT`
+- URL: `https://api.groupme.com/v4/relationships/batch/{var}?is_active_last_30_days=true`
 - Endpoint builders: `Endpoints.Relationships.getBatchResultsUrl(`
 - JSON fields:
   - `user_id`: `userId`
@@ -3988,6 +4132,7 @@ public final String getBody() {
 - URL: `https://v2.groupme.com/phone_number_changes`
 - JSON fields:
   - `phone_number`: `this.mPhoneNumber`
+  - `client_id`: `this.mClientId`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4056,7 +4201,8 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/user/mfa`
 - JSON fields:
-  - `status`: `VALUE_DISABLE`
+  - `status`: `disable`
+  - `mfa`: `jsonObject2`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -4084,7 +4230,8 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/user/mfa`
 - JSON fields:
-  - `status`: `VALUE_ENABLE`
+  - `status`: `enable`
+  - `mfa`: `jsonObject2`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -4214,6 +4361,8 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
 - URL: `https://v2.groupme.com/phone_number_changes/{var}/confirm`
+- JSON fields:
+  - `pin`: `this.mPin.trim()`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -4286,6 +4435,8 @@ public final byte[] getBody() {
 - Response model(s): `AgeVerifyEnvelope`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/registrations/age/verify`
+- JSON fields:
+  - `date_of_birth`: `this.dateOfBirth`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4305,6 +4456,9 @@ public final byte[] getBody() {
 - Response model(s): `EmailValidateEnvelope`
 - Method: `POST`
 - URL: `https://api.groupme.com/v4/emails/validate`
+- JSON fields:
+  - `email`: `this.email`
+  - `verification_token`: `this.verificationToken`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4325,6 +4479,8 @@ public final byte[] getBody() {
 - Response model(s): `OtpConfirmEnvelope`
 - Method: `POST`
 - URL: `https://api.groupme.com/v4/verifications/{var}/confirm`
+- JSON fields:
+  - `code`: `this.code`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4346,6 +4502,9 @@ public final byte[] getBody() {
 - URL: `https://api.groupme.com/v3/registrations/phone/verify`
 - JSON fields:
   - `phone_number`: `this.phoneNumber`
+  - `age_token`: `this.ageToken`
+  - `client_id`: `this.clientId`
+  - `force_create`: `Boolean.TRUE`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4373,7 +4532,13 @@ public final byte[] getBody() {
 - JSON fields:
   - `phone_number`: `this.phoneNumber`
   - `name`: `this.name`
+  - `email`: `this.email`
   - `password`: `this.password`
+  - `verification_token`: `this.verificationToken`
+  - `device_id`: `this.deviceId`
+  - `force_create`: `Boolean.TRUE`
+  - `date_of_birth`: `str3`
+  - `registration_id`: `this.registrationId`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4672,6 +4837,9 @@ public final byte[] getBody() {
 - Response model(s): `AgeConfirmEnvelope`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/verifications/{var}/confirm/dob`
+- JSON fields:
+  - `date_of_birth`: `this.mBirthday`
+  - `verification`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4701,6 +4869,7 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://v2.groupme.com/registrations/{var}/{var}/confirm`
 - JSON fields:
+  - `pin`: `this.mPin`
   - `registration`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
@@ -4722,6 +4891,8 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://v2.groupme.com/registrations/email_create`
 - JSON fields:
+  - `email`: `this.mEmail.trim()`
+  - `platform`: `Installation.getPlatformId()`
   - `registration`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
@@ -4744,6 +4915,12 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://v2.groupme.com/registrations/facebook_create`
 - JSON fields:
+  - `facebook_access_token`: `this.mAccessToken`
+  - `platform`: `Installation.getPlatformId()`
+  - `app_version`: `Integer.toString(Configuration.getInstance().getVersionCode())`
+  - `device_id`: `Installation.getOrCreateDeviceId(getContext())`
+  - `code`: `this.mVerificationCode`
+  - `verification`: `jsonObject3`
   - `registration`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
@@ -4775,6 +4952,13 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://v2.groupme.com/registrations/google_plus`
 - JSON fields:
+  - `device_id`: `Installation.getOrCreateDeviceId(getContext())`
+  - `auth_token`: `this.mAccessToken`
+  - `platform`: `Installation.getPlatformId()`
+  - `app_version`: `Integer.toString(Configuration.getInstance().getVersionCode())`
+  - `code`: `this.mVerificationCode`
+  - `email`: `this.mEmail`
+  - `verification`: `jsonObject3`
   - `registration`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
@@ -4808,6 +4992,14 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/registrations/google`
 - JSON fields:
+  - `google_access_token`: `this.mIdToken`
+  - `nonce`: `this.mNonce`
+  - `device_id`: `Installation.getOrCreateDeviceId(getContext())`
+  - `platform`: `Installation.getPlatformId()`
+  - `app_version`: `Integer.toString(Configuration.getInstance().getVersionCode())`
+  - `age_token`: `this.mAgeToken`
+  - `code`: `this.mVerificationCode`
+  - `verification`: `jsonObject2`
   - `registration`: `jsonObject`
 - Gson-serialized: `(JsonElement) jsonObject3`
 - Body source:
@@ -4852,8 +5044,17 @@ public final byte[] getBody() {
 - Response model(s): `MicrosoftResponse`, `MfaChannelEnvelope`
 - Method: `POST`
 - JSON fields:
+  - `ticket`: `this.mAuthToken`
+  - `device_id`: `Installation.getOrCreateDeviceId(getContext())`
+  - `platform`: `Installation.getPlatformId()`
+  - `app_version`: `Integer.toString(Configuration.getInstance().getVersionCode())`
+  - `app_id`: `Installation.getPlatformId()`
+  - `token_provider`: `graph`
+  - `code`: `this.mVerificationCode`
   - `microsoft_access_token`: `this.mAuthToken`
   - `microsoft_refresh_token`: `skip`
+  - `verification`: `jsonObject2`
+  - `verification`: `jsonObject4`
 - Gson-serialized: `(JsonElement) jsonObject`; `(JsonElement) jsonObject5`
 - Body source:
 ```java
@@ -4901,6 +5102,7 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://v2.groupme.com/email_password_resets`
 - JSON fields:
+  - `email`: `str`
   - `phone_number`: `str`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
@@ -4927,7 +5129,10 @@ public final byte[] getBody() {
 - URL: `https://v2.groupme.com/registrations/change_number`
 - Endpoint builders: `Endpoints.Users.getDeleteSmsModeUrl(`
 - JSON fields:
+  - `code`: `this.mAccountRecoveryCode`
   - `phone_number`: `this.mNewPhoneNumber`
+  - `app_id`: `Installation.getPlatformId()`
+  - `device_id`: `Installation.getOrCreateDeviceId(this.mContext)`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4970,6 +5175,7 @@ public final byte[] getBody() {
 - URL: `https://v2.groupme.com/registrations/{var}/{var}/send_pin`
 - JSON fields:
   - `phone_number`: `this.mRegistration.phone_number`
+  - `client_id`: `this.mClientId`
   - `registration`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
@@ -4991,6 +5197,9 @@ public final byte[] getBody() {
 - Response model(s): `AgeVerificationEnvelope`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/verifications/{var}/verify/dob`
+- JSON fields:
+  - `date_of_birth`: `this.mBirthday`
+  - `verification`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -5003,6 +5212,46 @@ public final byte[] getBody() {
     }
 ```
 
+
+## Calling API surface (8 classes)
+
+| Class | Method | URL | Body keys |
+|---|---|---|---|
+| `CallDisconnectRequest` | POST | `https://api.groupme.com/v1/conversations/{var}/call/disconnect` | `meeting_type`, `meeting_id` |
+| `CallHeartbeatRequest` | PUT | `https://api.groupme.com/v1/conversations/{var}/call/heartbeat` | `meeting_type`, `meeting_id` |
+| `CallRefreshTokenRequest` | POST | `https://api.groupme.com/v1/conversations/{var}/call/token/refresh` | — |
+| `DMCallDisconnectRequest` | POST | `https://api.groupme.com/v1/call/disconnect` | `callee_user_id` |
+| `GetACSIdentitiesRequest` | — | `https://api.groupme.com/v1/conversations/{var}/identities` | — |
+| `GetCallDetailsRequest` | — | `https://api.groupme.com/v3/conversations/{var}/call` | — |
+| `GetDMCallDetailsRequest` | — | `https://api.groupme.com/v1/identity/lookup?user_id={var}` | — |
+| `GetEventCallDetailsRequest` | — | `https://api.groupme.com/v2/conversations/{var}/call/{var}/event` | — |
+
+- Actual call audio/video does **not** go through GroupMe servers: the media plane runs on the Azure Communication Services (ACS) Calling SDK (`com.azure.android.communication.*`, wired up in `calling/sdk/acssdk/ACSConnector.java`). The REST endpoints above are only the control plane.
+- Incoming-call signaling arrives via the Faye/Bayeux push channel (`IncomingCallActivity`), then the client calls `/call/token/refresh` to obtain an ACS token.
+- Body keys come from `calling/common/CallingConstantsKt`: `callee_user_id`, `server_call_id`, `meeting_id`, `meeting_type`.
+- `GetACSIdentitiesRequest` maps GroupMe user IDs to ACS identities for the conversation; `GetDMCallDetailsRequest` resolves a DM callee via `/v1/identity/lookup`.
+
+## Copilot API surface (12 classes)
+
+| Class | Method | URL | Body keys |
+|---|---|---|---|
+| `AnswerCardImpressionRequest` | POST | `https://api.groupme.com/v1/copilot/card-impression` | `cardId`, `cardType`, `conversationId`, `messageId` |
+| `ChangeCopilotPermissionRequest` | POST | `https://api.groupme.com/v3/groups/{group_id}/update` | `message_permission`, `copilot`, `bot_settings` |
+| `CreateCopilotSessionRequest` | POST | `https://api.groupme.com/v1/copilot/sessions` | `conversationId`, `sourceMessageId`, `timeZone`, `locale`, `sourceMessageText`, `type`, `url`, `sourceMessageAttachments` |
+| `DeleteCopilotSessionRequest` | DELETE | `https://api.groupme.com/v1/copilot/sessions` | — |
+| `GetPromptSuggestionsRequest` | GET | `https://cdn.groupme.com/assets/copilot-hints/copilot-hints.{var}.json?version={var}` | — |
+| `GetStyleSuggestionsRequest` | GET | `https://cdn.groupme.com/assets/image-remix/image-remix.{var}.json?version={var}` | — |
+| `LeaderboardFetchRequest` | — | `https://api.groupme.com/v1/copilot/study-sets/{var}/leaderboard` | — |
+| `ScoreReportRequest` | POST | `https://api.groupme.com/v1/copilot/study-sets/{var}/score` | `groupId`, `recipientId`, `messageId`, `cardType`, `title`, `correct`, `total`, `score` |
+| `SendCopilotMessageRequest` | POST | `https://api.groupme.com/v1/copilot/sessions` | `text`, `type`, `url`, `attachments` |
+| `ShareCardRequest` | POST | `https://api.groupme.com/v3/groups/{var}/messages` | `type`, `card_type`, `card_id`, `state`, `title`, `source_user_id`, `source_user_name`, `source_guid`, `text`, `recipient_id`, `payload`, `source_score`, `attachments`, `direct_message` |
+| `ShareRequest` | POST | `https://api.groupme.com/v1/copilot/sessions` | `conversationId`, `copilotMessageId`, `partId`, `text` |
+| `SubmitFeedbackRequest` | POST | `https://api.groupme.com/v1/copilot/sessions` | `messageId`, `partId`, `reaction` |
+
+- All Copilot REST endpoints live under `https://api.groupme.com/v1/copilot/` (`sessions`, `study-sets/...`, `card-impression`).
+- Live session updates stream in over Faye on channel prefix `/copilot/session/` (`bayeux/BayeuxClient.java`), not via polling.
+- `GetPromptSuggestionsRequest` / `GetStyleSuggestionsRequest` load APK/CDN-bundled hint assets (`https://cdn.groupme.com/assets/copilot-hints/...`), not the GroupMe API.
+- `ChangeCopilotPermissionRequest` toggles the per-group Copilot permission via the v3 groups update endpoint (group package, listed here for completeness).
 
 ## Appendix: classes with no directly-recoverable HTTP evidence (13)
 
