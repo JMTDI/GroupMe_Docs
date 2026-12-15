@@ -5432,3 +5432,61 @@ JSON — only the HTTP status matters (200 = success):
 - `UnbanMemberRequest` — `POST https://v2.groupme.com/groups/{group_id}/memberships/{member_id}/activate`.
   Same status-only handling; success removes the member from the former/banned list.
 
+### Mute durations, poll length, event duration, and the unread-count-of-1
+
+Hand-verified client-side constants and fallbacks that the request catalog
+above does not show.
+
+**Mute (`MuteUtils`, `MuteGroupRequest`/`MuteAllRequest`/`MuteTopicRequest`)**
+
+- Snooze options come from remote config `mute-durations-in-minutes` with
+  built-in default `[60, 480, 7200]` minutes (1 hour / 8 hours / 5 days),
+  plus `-1` ("Always") and a custom date picker capped at now + 1 year.
+- Request body: `{"duration": <minutes>}` for any positive duration; for
+  `-1` ("Always") the client sends an **empty body** `{}` (no duration key);
+  with the recap flag enabled the body is `{"recap_enabled": true}` instead.
+  `MuteAllRequest` and `MuteTopicRequest` reuse the same body logic.
+- `muted_until` (server responses and local DB) is Unix epoch **seconds**.
+- "Always" mute of a DM is **local only**: no server request; the app writes
+  `chats.muted_until = 253402300800` (= 9999-12-31T00:00:00Z,
+  `SERVER_MUTE_ALWAYS_TIMESTAMP`); unmute writes 0. Group/topic "always"
+  mutes do hit the server (with the empty body above).
+- UI treats `muted_until >= 253402300800` as "muted always".
+- **There is no 10-year value anywhere in the APK.** No constant for
+  10 years (5,256,000 minutes / 3,650 days) exists; the only far-future
+  sentinel is the 9999-12-31 timestamp above. If a 10-year-ish `muted_until`
+  is ever observed, it is server-chosen, not client-sent.
+
+**Poll length (`CreatePollFragment` / `CreatePollRequest`)**
+
+- `expiration` is sent as Unix epoch **seconds**.
+- Default end time = current time rounded up to the next boundary
+  (`DateUtils.ceiling`) **plus 24 hours** — a freshly created poll defaults
+  to ~24 hours.
+- Allowed range: the end must be **after now + 15 minutes** and **before
+  now + 14 days**; the date picker enforces the same bounds (min = now,
+  max = now + 14 days) and Save stays disabled outside the range.
+
+**Event duration (`EventCreateUpdateFragment` / `EventCreateRequest`)**
+
+- `start_at` / `end_at` are RFC 3339 strings; `is_all_day` and `end_at_set`
+  are booleans (`end_at_set` marks whether an explicit end time was set —
+  optional end time is ECS-gated).
+- Default start = current time rounded up to the next minute; default end =
+  **start + 1 hour**. If the start is moved to or past the end, the end
+  resets to start + 1 hour. Default event duration = 1 hour.
+
+**Unread count of 1 when no count is available (`DmExistsTask`)**
+
+- For DM requests — conversations whose server `requires_approval` chat
+  field is true (stored locally as `is_dm_request = 1`) — the app forces the
+  displayed unread count to **1** regardless of the real `unread_count`
+  (`is_dm_request == 1 ? 1 : unread_count`). This drives the "unread DM"
+  indicator on the contact sheet / mini profile.
+- The `unread_count` on the DM-request object (`DmRequest`) is a nullable
+  integer — the server may omit it entirely, and the app does not rely on
+  it for DM-request badges.
+- General clamping: a server `unread_count` is stored as
+  `Math.max(unread_count, 0)`, and conversation-list badges are hidden
+  whenever the count is <= 0.
+
