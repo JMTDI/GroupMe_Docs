@@ -5275,3 +5275,160 @@ These matched the request-name scan but contain no method/URL/body/call-site evi
 - `GroupInviteAttachmentProjection`; `com/groupme/api/GroupInviteAttachmentProjection.java`; response model(s): `Message.Attachment`; gson: ``, `(JsonElement) toJsonObject()`
 - `Request`; `com/groupme/net/Request.java`; extends `Request`; response model(s): `T`
 
+## Response formats and endpoint clarifications
+
+Hand-verified against the decompiled sources for endpoints whose responses the
+request catalog above does not fully describe.
+
+### DM conversation key (the `a+b` path segment)
+
+`RelationshipUtils.SEPARATOR_API = "+"` and
+`RelationshipUtils.buildConversationId(context, otherUserId)` sort the two
+numeric user ids ascending and join them with `+`:
+
+```
+dm_conversation_id = str(min(user_a, user_b)) + "+" + str(max(user_a, user_b))
+```
+
+This key is the `{var}` conversation segment on every DM route, including:
+
+- `PUT https://api.groupme.com/v4/direct_messages/{dm_conversation_id}/messages/{message_id}` (`EditMessageRequest`; group variant is `/v4/groups/{group_id}/messages/{message_id}`)
+- `POST https://api.groupme.com/v3/messages/{dm_conversation_id}/{message_id}/like|unlike` (`ReactionRequest` via `Endpoints.Messages.postFavoritesUrl`, which re-sorts the parsed user id and conversation id the same way; group variant is `/v3/messages/{conversation_id}/{message_id}/like|unlike`)
+- Any other DM route whose path carries a conversation id.
+
+### Reactions: no per-message HTTP endpoint in this app
+
+The app never issues `GET /messages/{id}/reactions` (or any equivalent
+per-message reactions HTTP call). The "See reactions" UI
+(`ReactionsBottomSheetFragment` -> `ReactionsPanelFragment`) receives an
+already-embedded `Message.Reaction[]` through bundle arguments; reactions
+arrive with the message payloads from the messages endpoints and the local
+store. The `messages/*/reactions` URI in `GroupMeProvider` /
+`GroupMeContract` is a local ContentProvider query, not a network call.
+
+`Message.Reaction` fields (`com/groupme/api/Message.java`):
+
+| field | type | notes |
+|---|---|---|
+| `code` | string | glyph / unicode character |
+| `pack_id` | int | emoji pack id |
+| `pack_index` | int | index within the pack |
+| `type` | string | `"emoji"` or `"unicode"` (`REACTION_TYPE_EMOJI` / `REACTION_TYPE_UNICODE`) |
+| `user_ids` | string[] | users who reacted |
+
+Constants: default like value `❤️`, like `👍`, dislike `👎`.
+The emoji-picker asset catalog is separate: `GET
+https://cdn.groupme.com/assets/reactions.json` (`GetReactionsListRequest`)
+returns `{assetId, glyph}` pairs (`com/groupme/api/MessageReaction`).
+
+### Response formats for the list endpoints
+
+**Messages / pinned messages / highlights** (`HighlightsRequest`:
+`GET /v3/groups/{id}/likes?period={week|day}`, `/v3/groups/{id}/likes/mine`,
+`/v3/pinned/groups/{id}/messages`, `/v3/pinned/direct_messages?other_user_id={id}`;
+also `GetMessagesRequest`) — `Message.GroupIndexResponse`:
+
+```json
+{"error": "string?", "response": {"count": 0, "messages": ["Message"]}}
+```
+
+DM variant `Message.DirectMessageIndexResponse` — note the messages key is
+`direct_messages` (`@SerializedName`):
+
+```json
+{"error": "string?", "response": {
+  "count": 0,
+  "message_request": {"user_id": "string", "user_nickname": "string",
+                      "shared_groups": ["SharedGroup"]},
+  "direct_messages": ["Message"],
+  "read_receipt": {"message_id": "string", "read_at": 0, "user_id": "string"}}}
+```
+
+`Message` object fields: `id`, `text`, `sender_id`, `sender_type`
+(`user|system|bot|oauth|service`), `sender_name`-adjacent `name`,
+`avatar_url`, `picture_url`, `group_id`, `group_name`, `conversation_id`,
+`chat_id`, `recipient_id`, `parent_id`, `source_guid`, `created_at` (epoch s),
+`updated_at`, `deleted_at`, `deletion_actor` (`sender|admin|system`),
+`favorited_by[]`, `favorited`-adjacent `read`, `hidden`, `system`,
+`pinned_at`, `pinned_by`, `location`, `event`, `attachments[]`,
+`reactions[]` (`Message.Reaction`, see above), `user_id`.
+
+**Topics** (`GetGroupTopicsRequest`) — `Topic.TopicIndexResponse`:
+`{"meta": ..., "response": [Topic]}`. `Topic` fields: `id`, `topic`,
+`description`, `type`, `parent_id`, `avatar_url`, `theme_id`,
+`theme_custom_url`, `creator_user_id`, `created_at`, `updated_at`,
+`last_read_at`, `last_read_message_id`, `unread_count`, `muted_until`,
+`recap_enabled`, `message_edit_period`, `like_icon`
+(`{pack_id, pack_index, type}`), `messages`
+(`{count, last_message_id, last_message_created_at, last_message_updated_at, preview}`).
+
+**Join requests** (`GetPendingMembersRequest` and friends) —
+`JoinRequest.JoinRequestList`: `{"response": [JoinRequest]}`. `JoinRequest`
+fields: `id` (long), `user_id`, `nickname`, `image_url`, `method`,
+`timestamp` (long), `reason` = `{type, method, answer: {response, type},
+question}` (question is a `Group.JoinQuestion`).
+
+**Events** (`GetEventListRequest`) — `Event.Response`:
+`{"response": {"events": [Event], "next": "string"}}` (`next` is the
+pagination cursor). `Event` fields: `event_id`, `name`, `description`,
+`created_at`, `updated_at`, `deleted_at`, `start_at`, `end_at`,
+`end_at_set`, `is_all_day`, `is_top_level`, `timezone`, `rrule`,
+`recurrence_end`, `rsvp_deadline`, `creator_id`, `conversation_id`,
+`directory_id`, `capacity`, `visibility`, `share_url`, `share_qr_code`,
+`image_url`, `imageUri`, `album`, `aesthetics`, `location`, `links[]`,
+`going[]`, `maybe_going[]`, `not_going[]`, `waitlisted[]`, `waitlist_enabled`,
+`scheduled_call`, `series_id`, `instance_index`, `reminders[]`,
+`rsvp_list` (map).
+
+**Banned / former members** (`GetFormerMembersRequest`:
+`GET /v3/groups/{id}/members?filter=inactive`) —
+`Member.FormerMembersResult`: `{"response": {"memberships": [Member]}}`.
+The app's former-members and banned lists are the same endpoint; the UI
+separates them by `Member.state` (e.g. `"exited_removed"`). `Member` fields:
+`id`, `user_id`, `name`, `nickname`, `image_url`, `email`, `phone_number`,
+`guid`, `state`, `roles[]`, `muted`, `muted_until`, `recap_enabled`,
+`directory_color`, `directory_short_name`, `already_member`,
+`already_pending`, `autokicked`, `created`-adjacent `updated_at`,
+`add_result`, `child_state` (map), `sports_chat_team`, `caller_user_id`,
+`callee_user_id` (+ `_name` variants).
+
+**Gallery** (`GalleryRequest`) — `Gallery.GalleryResponse`:
+`{"response": {"messages": [Gallery]}}`. `Gallery extends Message` and adds
+`gallery_ts` (string).
+
+**Former groups** (`FormerGroupRequest`: `GET /v3/groups/former`) —
+`Group.IndexResponse`: `{"groups": [Group]}`. Key `Group` fields: `id`,
+`name`, `description`, `type`, `image_url`, `avatar_url`, `creator_id`,
+`creator_user_id`, `created_at`, `updated_at`, `group_size`, `max_members`,
+`members[]`, `membership_state`, `muted_until`, `unread_count`,
+`last_read_at`, `last_read_message_id`, `like_icon`, `messages` (preview
+object above), `share_url`, `share_qr_code_url`, `join_question`,
+`show_join_question`, `requires_approval`, `rejoin_requires_approval`,
+`can_rejoin`, `is_hidden`, `kicked`, `office_mode`, `recap_enabled`,
+`theme_id`, `theme_custom_url`, `visibility`, `group_category`,
+`message_edit_period`, `message_deletion_mode[]`, `message_deletion_period`,
+`directories[]`, `invited_members[]` (+ counts/has_more), `pinned_match`,
+`matchup`, `locations[]`, `sport_type`, `sms_user_count`, `expires_at`,
+`join_available_at`, `children_count`, `muted_children_count`,
+`active_call_participants`, `chaos`, `selected`, `bot_settings`,
+`system_message_settings`.
+
+**Pinned conversations** (`GetPinnedConversationsRequest`:
+`GET /v4/pinned_conversations`) — `PinnedConversationsResponse`:
+`{"meta": ..., "response": {"pinned_conversation_ids": ["string"]}}`.
+
+### Clear-history, ban and unban: POST with no body (confirmed)
+
+All three send **no request body**; the server response is not parsed as
+JSON — only the HTTP status matters (200 = success):
+
+- `ClearHistoryRequest` — group: `POST https://v2.groupme.com/groups/{chat_id}/clear_history`;
+  DM: `POST https://v2.groupme.com/direct_messages/clear_history?other_user_id={user_id}`.
+  On success the app deletes the local message rows via `ContentResolver`
+  and resets the local `message_count` to 0.
+- `BanMemberRequest` — `POST https://v2.groupme.com/groups/{group_id}/memberships/{member_id}/destroy?force=true`.
+  HTTP 403 surfaces a "block forbidden" toast; on success the app broadcasts
+  the `GROUP_MEMBER_BANNED` intent.
+- `UnbanMemberRequest` — `POST https://v2.groupme.com/groups/{group_id}/memberships/{member_id}/activate`.
+  Same status-only handling; success removes the member from the former/banned list.
+
