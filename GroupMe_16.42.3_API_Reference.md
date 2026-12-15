@@ -2,7 +2,7 @@
 
 Extracted from `GroupMe_16.42.3.apk` (decompiled with jadx + baksmali).
 
-- **299 HTTP request classes** cataloged (Volley `BaseRequest` hierarchy + call-site recovery), **11 additional non-request classes** (notification models / helpers) in the appendix.
+- **299 HTTP request classes** cataloged (Volley `BaseRequest` hierarchy + call-site recovery), **13 additional non-request classes** (notification models / helpers) in the appendix.
 - No Retrofit, no GraphQL anywhere in the app; all first-party traffic goes through the Volley stack (`com/groupme/net/`) plus a few direct OkHttp/HttpURLConnection surfaces documented in [Non-Volley HTTP surfaces](#non-volley-http-surfaces).
 
 ## First-party hosts
@@ -55,7 +55,7 @@ Hosts observed in the dex (strings/constants), with the code that references the
 | account | 3 |
 | album | 11 |
 | api | 2 |
-| calling | 8 |
+| calling | 4 |
 | change_password | 1 |
 | coco | 3 |
 | contactranking | 7 |
@@ -63,7 +63,7 @@ Hosts observed in the dex (strings/constants), with the code that references the
 | document | 1 |
 | event | 15 |
 | findfriends | 3 |
-| group | 95 |
+| group | 99 |
 | image | 8 |
 | location | 1 |
 | login | 4 |
@@ -73,16 +73,17 @@ Hosts observed in the dex (strings/constants), with the code that references the
 | net | 4 |
 | notification | 17 |
 | p002chat | 15 |
-| p003conversation | 6 |
+| p003conversation | 4 |
 | p004groupinvite | 7 |
 | p007util | 1 |
-| postregistration | 4 |
+| postregistration | 3 |
+| powerup | 1 |
 | profile | 15 |
 | push | 1 |
 | recap | 2 |
 | registration | 5 |
 | relationship | 2 |
-| rewards | 1 |
+| rewards | 3 |
 | settings | 4 |
 | shape | 5 |
 | unreadsync | 4 |
@@ -96,6 +97,7 @@ Hosts observed in the dex (strings/constants), with the code that references the
 
 - File: `com/groupme/android/account/MuteNotificationsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Profile.LegacyResponse`
 - Method: `POST`
 - URL: `https://v2.groupme.com/users/{var}`
 - Endpoint builders: `Endpoints.Users.getUpdateUrl(`
@@ -142,6 +144,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/account/UpdateUserSettingsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/users/me/settings`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -150,8 +153,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p004groupinvite/p005settings/DirectAddSettingsRepository.java`
 
 
 ### Area: album (11)
@@ -168,6 +169,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/album/request/DeleteMediaRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/conversations/{var}/albums/media/delete`
 - JSON fields:
   - `media_urls`: `jsonArray`
 - Gson-serialized: `(JsonElement) jsonObject`
@@ -185,14 +187,13 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/album/repository/AlbumRepository$deleteMedia$2.java`
 
 #### DetachMediaFromAlbumRequest
 
 - File: `com/groupme/android/album/request/DetachMediaFromAlbumRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/conversations/{var}/albums/media/detach`
 - JSON fields:
   - `album_id`: `this.albumId`
   - `media_urls`: `jsonArray`
@@ -212,13 +213,12 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/album/repository/AlbumRepository$detachMediaFromAlbum$2.java`
 
 #### GetAlbumDetailsRequest
 
 - File: `com/groupme/android/album/request/GetAlbumDetailsRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `AlbumDetailsResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/conversations/{var}/albums/{var}`
 
@@ -226,6 +226,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/album/request/GetAlbumMediaRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `AlbumMediaResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/conversations/{var}/albums/{var}/media`
 - Query params: `page`, `per_page`
@@ -234,6 +235,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/album/request/GetAlbumUnfurlRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `AlbumDetailsResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/conversations/{var}/album/unfurl`
 - Query params: `album_id`
@@ -242,6 +244,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/album/request/GetAlbumsListRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `AlbumsResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/album/repository/AlbumRepository.java`; method=`GET`; url=https://api.groupme.com/v3/conversations/{var}/albums; nearby path fragments: `https://`, `/conversations/`, `/albums`
 
@@ -249,6 +252,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/album/request/PostAddMediaToAlbumRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `List<? extends MediaItemResponse>`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/conversations/{var}/albums/media`
 - Query params: `album_id`
@@ -288,7 +292,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/album/request/PostAlbumCreateRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `AlbumDetailsResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/conversations/{var}/albums/create`
 - JSON fields:
   - `title`: `this.name`
 - Gson-serialized: `(JsonElement) jsonObject`
@@ -302,13 +308,12 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/album/repository/AlbumRepository.java`
 
 #### PostAlbumMediaViewCountRequest
 
 - File: `com/groupme/android/album/request/PostAlbumMediaViewCountRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `Unit`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v3/conversations/{var}/albums/media/update?album_id={var}`
 - JSON fields:
@@ -332,6 +337,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/album/request/UpdateAlbumRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `AlbumDetailsResponse`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v3/conversations/{var}/albums/update`
 - Query params: `album_id`
@@ -379,13 +385,13 @@ public final String getBody() {
 ```
 
 
-### Area: calling (8)
+### Area: calling (4)
 
 #### CallDisconnectRequest
 
 - File: `com/groupme/android/calling/request/CallDisconnectRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
 - Method: `POST`
+- URL: `https://api.groupme.com/v1/conversations/{var}/call/disconnect`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -402,14 +408,12 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/calling/repository/CallingRepository.java`
 
 #### CallHeartbeatRequest
 
 - File: `com/groupme/android/calling/request/CallHeartbeatRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
 - Method: `PUT`
+- URL: `https://api.groupme.com/v1/conversations/{var}/call/heartbeat`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -426,22 +430,21 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/calling/sdk/HeartbeatProcessor.java`
 
 #### CallRefreshTokenRequest
 
 - File: `com/groupme/android/calling/request/CallRefreshTokenRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `CallRefreshToken`
 - Method: `POST`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/calling/repository/CallingRepository.java`
+- URL: `https://api.groupme.com/v1/conversations/{var}/call/token/refresh`
+- Request body: none observed
 
 #### DMCallDisconnectRequest
 
 - File: `com/groupme/android/calling/request/DMCallDisconnectRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
 - Method: `POST`
+- URL: `https://api.groupme.com/v1/call/disconnect`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -454,36 +457,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/calling/ui/presentationlogic/CallingSDKEventListener.java`
-
-#### GetACSIdentitiesRequest
-
-- File: `com/groupme/android/calling/request/GetACSIdentitiesRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/calling/ui/presentationlogic/CallingViewModel.java`; method=`GET`; url=https://api.groupme.com/v1/conversations/{var}/identities
-
-#### GetCallDetailsRequest
-
-- File: `com/groupme/android/calling/request/GetCallDetailsRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/calling/repository/CallingRepository.java`; method=`GET`; url=https://api.groupme.com/v3/conversations/{var}/call
-
-#### GetDMCallDetailsRequest
-
-- File: `com/groupme/android/calling/request/GetDMCallDetailsRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/calling/repository/CallingRepository.java`; method=`GET`; url=https://api.groupme.com/v1/identity/lookup?user_id={var}
-
-#### GetEventCallDetailsRequest
-
-- File: `com/groupme/android/calling/request/GetEventCallDetailsRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/calling/repository/CallingRepository.java`; method=`GET`; url=https://api.groupme.com/v2/conversations/{var}/call/{var}/event
 
 
 ### Area: change_password (1)
@@ -492,7 +465,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/change_password/ChangePasswordRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `MfaChannelEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/users/password`
 - JSON fields:
   - `password`: `this.mNewPassword`
 - Body source:
@@ -504,8 +479,6 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/change_password/ChangePasswordComposeFragment.java`
 
 
 ### Area: coco (3)
@@ -556,6 +529,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/coco/GetCocoSummaryRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `DraftMessageResponse.Message`, `DraftMessageResponse.GetSummaryResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/messages/{var}/draft`
 - Endpoint builders: `Endpoints.Chats.getCocoSummarizationUrl(`
@@ -567,7 +541,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/contactranking/requests/BatchWaveContactsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `BatchWaveResponse`, `BatchWaveResponse.Envelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/contacts/waves/batch`
 - Gson-serialized: `MapsKt.mapOf(new Pair[]{new Pair("candidate_ids", this.candidateIds), new Pair("intent", this.intent.getValue()), new Pair("weight_version", this.weightVersion)})`
 - Body source:
 ```java
@@ -577,22 +553,23 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/contactranking/ContactRankingRepository.java`
 
 #### DeleteSyncedContactsRequest
 
 - File: `com/groupme/android/contactranking/requests/DeleteSyncedContactsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Unit`
 - Method: `DELETE`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/contactranking/ContactRankingRepository.java`
+- URL: `https://api.groupme.com/v4/contacts/sync`
+- Request body: none observed
 
 #### DismissSuggestionRequest
 
 - File: `com/groupme/android/contactranking/requests/DismissSuggestionRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Unit`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/contacts/suggestions/{var}/dismiss`
 - Gson-serialized: `MapsKt.mapOf(new Pair[]{new Pair("intent", this.intent.getValue()), new Pair("weight_version", this.weightVersion)})`
 - Body source:
 ```java
@@ -602,13 +579,12 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/contactranking/ContactRankingRepository.java`; nearby path fragments: `https://`, `/contacts/suggestions`
 
 #### GetContactSuggestionsRequest
 
 - File: `com/groupme/android/contactranking/requests/GetContactSuggestionsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ContactSuggestionsResponse`, `ContactSuggestionsResponse.Envelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/contactranking/ContactRankingRepository.java`; method=`GET`; url=https://api.groupme.com/v4/contacts/suggestions; nearby path fragments: `https://`, `/contacts/suggestions`
 
@@ -616,7 +592,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/contactranking/requests/RecordImpressionRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Unit`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/contacts/suggestions/{var}/impression`
 - Gson-serialized: `MapsKt.mapOf(new Pair[]{new Pair("intent", this.intent.getValue()), new Pair("weight_version", this.weightVersion), new Pair(OnboardFragment.ARG_POSITION, Integer.valueOf(this.position))})`
 - Body source:
 ```java
@@ -626,14 +604,14 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/contactranking/ContactRankingRepository.java`
 
 #### SyncContactsRequest
 
 - File: `com/groupme/android/contactranking/requests/SyncContactsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `SyncContactsResponse`, `SyncContactsResponse.Envelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/contacts/sync`
 - Gson-serialized: `this.payload`
 - Body source:
 ```java
@@ -643,14 +621,14 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/contactranking/ContactRankingRepository.java`
 
 #### WaveContactRequest
 
 - File: `com/groupme/android/contactranking/requests/WaveContactRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `WaveResponse`, `WaveResponse.Envelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/contacts/suggestions/{var}/wave`
 - Gson-serialized: `MapsKt.mapOf(new Pair[]{new Pair("intent", this.intent.getValue()), new Pair("weight_version", this.weightVersion)})`
 - Body source:
 ```java
@@ -660,8 +638,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/contactranking/ContactRankingRepository.java`
 
 
 ### Area: copilot (11)
@@ -671,6 +647,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/copilot/cards/AnswerCardImpressionRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://api.groupme.com/v1/copilot/card-impression`
 - JSON fields:
   - `cardId`: `this.cardId`
   - `cardType`: `this.cardType`
@@ -690,14 +667,14 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/copilot/cards/AnswerCardImpressionRequest.java`; nearby path fragments: `Lcom/groupme/android/copilot/cards/AnswerCardImpressionRequest$Companion;`
 
 #### CreateCopilotSessionRequest
 
 - File: `com/groupme/android/copilot/askcopilot/request/CreateCopilotSessionRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `CreateSessionResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v1/copilot/sessions`
 - JSON fields:
   - `sourceMessageId`: `this.sourceMessageId`
   - `timeZone`: `TimeZone.getDefault().getID()`
@@ -735,8 +712,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/copilot/askcopilot/AskCopilotRepository.java`
 
 #### DeleteCopilotSessionRequest
 
@@ -744,11 +719,14 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `DELETE`
 - URL: `https://api.groupme.com/v1/copilot/sessions`
+- Request body: none observed
 
 #### GetPromptSuggestionsRequest
 
 - File: `com/groupme/android/copilot/GetPromptSuggestionsRequest.java`
 - Extends: `AssetRequest`
+- Inherits: `AssetRequest` (method/URL from base class constructor)
+- Response model(s): `List<? extends PromptSuggestion>`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p007util/GroupMeAssetManager.java`; url=https://cdn.groupme.com/assets/copilot-hints/copilot-hints.{var}.json?version={var}; nearby path fragments: `https://`, `/assets/copilot-hints/copilot-hints.`
@@ -757,6 +735,8 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/copilot/GetStyleSuggestionsRequest.java`
 - Extends: `AssetRequest`
+- Inherits: `AssetRequest` (method/URL from base class constructor)
+- Response model(s): `List<? extends ImageStyleRemixSuggestion>`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p007util/GroupMeAssetManager.java`; url=https://cdn.groupme.com/assets/image-remix/image-remix.{var}.json?version={var}; nearby path fragments: `https://`, `/assets/image-remix/image-remix.`
@@ -765,6 +745,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/copilot/cards/leaderboard/LeaderboardFetchRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `LeaderboardResponse`, `LeaderboardResponseEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/copilot/cards/leaderboard/LeaderboardRepository.java`; method=`GET`; url=https://api.groupme.com/v1/copilot/study-sets/{var}/leaderboard
 
@@ -772,7 +753,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/copilot/cards/leaderboard/ScoreReportRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ScoreResponse`, `ScoreResponseEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v1/copilot/study-sets/{var}/score`
 - JSON fields:
   - `groupId`: `scoreReportParams.getGroupId()`
   - `recipientId`: `this.params.getRecipientId()`
@@ -810,13 +793,12 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/copilot/cards/leaderboard/LeaderboardRepository.java`
 
 #### SendCopilotMessageRequest
 
 - File: `com/groupme/android/copilot/askcopilot/request/SendCopilotMessageRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `SendMessageResponse`
 - Method: `POST`
 - URL: `https://api.groupme.com/v1/copilot/sessions`
 - JSON fields:
@@ -978,8 +960,6 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `GET`
 - URL: `https://file.https://api.groupme.com/v1/{var}/fileData/{var}`
-- JSON fields:
-  - `document`: `GsonHelper.getInstance().getGson().toJson(singleResponse2.file_data)`
 - Gson-serialized: `singleResponse2.file_data`
 
 
@@ -989,6 +969,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/DeleteRSVPRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Event`, `Event.SingleResponse`
 - Method: `DELETE`
 - URL: `https://api.groupme.com/v3/conversations/{var}/events/rsvp/delete?event_id={var}`
 - Gson-serialized: `new DeleteRSVPRequestBody(Boolean.TRUE)`
@@ -1003,13 +984,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/EventCreateRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `Event.SingleResponse`
 - Method: `POST`
-- JSON fields:
-  - `StackTrace`: `str`
-  - `NetworkFailed`: `LoginHelper.getVolleyErrorNetworkFailed(volleyError)`
-  - `StatusCode`: `Integer.valueOf(i).toString()`
-  - `NetworkFailed`: `String.valueOf(false)`
-  - `event`: `gson.toJson(event)`
+- URL: `https://api.groupme.com/v3/conversations/{var}/events/create`
 - Gson-serialized: `this.mMessage.getEvent()`; `event`
 - Body source:
 ```java
@@ -1035,8 +1012,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/message/PostMessageQueue.java`
 
 #### EventDeleteRequest
 
@@ -1045,6 +1020,7 @@ public final byte[] getBody() {
 - Method: `DELETE`
 - URL: `{var}`
 - Endpoint builders: `Endpoints.Events.deleteUrl(`
+- Request body: none observed
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/event/repository/EventRepository.java`
 
@@ -1052,6 +1028,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/EventUpdateRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Event.SingleResponse`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/conversations/{var}/events/update?event_id={var}`
 - Endpoint builders: `Endpoints.Events.updateUrl(`
@@ -1264,6 +1241,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/EventVisibilityUpdateRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `Event.SingleResponse`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/conversations/{var}/events/update?event_id={var}`
 - Endpoint builders: `Endpoints.Events.updateUrl(`
@@ -1284,14 +1262,16 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/GetDirectoryDetailsRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `DirectoryDetailsResponse.DirectoryDetails`, `DirectoryDetailsResponse`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/sharing/repository/ShareInterstitialRepository.java`; nearby path fragments: `Lcom/groupme/android/sharing/repository/ShareInterstitialRepository;`
+- URL: `https://api.groupme.com/v3/directories/{var}`
 
 #### GetEventBannerListRequest
 
 - File: `com/groupme/android/event/request/GetEventBannerListRequest.java`
 - Extends: `AssetRequest`
+- Inherits: `AssetRequest` (method/URL from base class constructor)
+- Response model(s): `List<? extends EventBannerList>`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p007util/GroupMeAssetManager.java`; url=https://cdn.groupme.com/assets/event-banners.json; nearby path fragments: `https://`, `/assets/event-banners.json`
@@ -1300,6 +1280,8 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/GetEventCreateTemplateListRequest.java`
 - Extends: `AssetRequest`
+- Inherits: `AssetRequest` (method/URL from base class constructor)
+- Response model(s): `List<? extends CampusEventCreateTemplateList>`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p007util/GroupMeAssetManager.java`; url=https://cdn.groupme.com/assets/event-templates/event-templates.{var}.json?version={var}; nearby path fragments: `https://`, `/assets/event-templates/event-templates.`
@@ -1308,6 +1290,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/GetEventDetailsNonMembersRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `EventNonMembers`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/event/viewModel/EventViewModel.java`; method=`GET`; url=https://api.groupme.com/v3/conversations/{var}/events/show?event_id={var}&membership_state=true
 
@@ -1315,6 +1298,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/GetEventDetailsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Event`, `Event.SingleResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/conversations/{var}/events/show?event_id={var}`
 - Endpoint builders: `Endpoints.Events.showUrl(`
@@ -1323,6 +1307,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/GetEventListRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Event.Response`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/event/repository/EventRepository.java`; method=`GET`
 
@@ -1330,6 +1315,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/GetSeriesInfoRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `SeriesInfo`, `SeriesInfo.Response`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/event/viewModel/EventViewModel.java`; method=`GET`; url=https://api.groupme.com/v3/conversations/{var}/events/series?series_id={var}; nearby path fragments: `https://`, `/conversations/`, `/events/series?series_id=`
 
@@ -1337,14 +1323,15 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/JoinEventPreviewRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `EventPreview`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p002chat/inline/JoinEventInlineContent.java`
+- URL: `https://api.groupme.com/v3/groups/{var}/{var}/preview/{var}`
 
 #### PostEventAndGroupJoinRequest
 
 - File: `com/groupme/android/event/request/PostEventAndGroupJoinRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `EventNonMembers`
 - Method: `POST`
 - Body source:
 ```java
@@ -1368,6 +1355,8 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/event/request/PostRSVPRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Event`, `Event.SingleResponse`
+- URL: `https://api.groupme.com/v4/conversations/{var}/events/{var}/rsvp`
 - URL: `https://api.groupme.com/v3/conversations/{var}/events/rsvp?event_id={var}&going={var}`
 - Gson-serialized: `z4 ? new RSVPRequestBody(rSVPStatusAPI2.getValue(), Boolean.TRUE) : new RSVPRequestBody(rSVPStatusAPI2.getValue(), null)`
 - Body source:
@@ -1386,6 +1375,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/findfriends/friends/GetBlockedUsersRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `List<? extends String>`, `Block.BlockIndexResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/findfriends/friends/BlockedUsersRepository.java`; method=`GET`; url=https://api.groupme.com/v3/blocks?user={var}
 
@@ -1393,6 +1383,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/findfriends/requests/GetFindFriendsRequestsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `FindFriendsRequests`, `FindFriendsRequests.Envelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/findfriends/FindFriendsRequestsRepository.java`; method=`GET`; url=https://api.groupme.com/v4/requests
 
@@ -1400,11 +1391,12 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/findfriends/requests/GetRequestsCountRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `RequestCounts`, `RequestCountsResponse.Envelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/findfriends/FindFriendsRequestsRepository.java`; method=`GET`; url=https://api.groupme.com/v4/requests/count
 
 
-### Area: group (95)
+### Area: group (99)
 
 #### AddGroupLocationRequest
 
@@ -1428,7 +1420,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/member/AddMemberRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `AddMemberResult`, `Member.AddMemberResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/{var}/members/add`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -1439,13 +1433,12 @@ public final byte[] getBody() {
         return gson.toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/AddToGroupRequestViewModel.java`
 
 #### AddMemberResultsRequest
 
 - File: `com/groupme/android/group/member/AddMemberResultsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `AddMemberResult`, `Member.AddMemberResults`
 - Method: `GET`
 - URL: `https://api.groupme.com/v4/groups/{var}/members/results/{var}`
 
@@ -1490,8 +1483,8 @@ public final String getBody() {
 - File: `com/groupme/android/group/member/BanMemberRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/MiniProfileFragment.java`
+- URL: `https://v2.groupme.com/groups/{var}/memberships/{var}/destroy?force=true`
+- Request body: none observed
 
 #### ChangeBotSettingsRequest
 
@@ -1499,6 +1492,7 @@ public final String getBody() {
 - Extends: `ModifyGroupRequest`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
+- Request body: none observed
 
 #### ChangeCopilotPermissionRequest
 
@@ -1544,7 +1538,9 @@ public final String getBody() {
 
 - File: `com/groupme/android/group/ChangeOwnerRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ChangeOwnerResponse`, `Group.ChangeOwnerResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/change_owners`
 - JSON fields:
   - `group_id`: `this.mGroupId`
   - `owner_id`: `this.mUserId`
@@ -1562,8 +1558,6 @@ public final byte[] getBody() {
         return jsonObject2.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/ContactSheet.java`
 
 #### ChangeRequiresApprovalRequest
 
@@ -1571,6 +1565,7 @@ public final byte[] getBody() {
 - Extends: `ModifyGroupRequest`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
+- Request body: none observed
 
 #### ChangeShowJoinQuestionRequest
 
@@ -1578,6 +1573,7 @@ public final byte[] getBody() {
 - Extends: `ModifyGroupRequest`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
+- Request body: none observed
 
 #### ChangeVisibilityRequest
 
@@ -1587,14 +1583,14 @@ public final byte[] getBody() {
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
 - JSON fields:
   - `visibility`: `this.mVisibility`
-  - `directory_id`: `AccountUtils.getDirectoryId(context)`
-  - `directory_name`: `AccountUtils.getDirectoryName(context)`
 
 #### ClaimInviteRequest
 
 - File: `com/groupme/android/group/ClaimInviteRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group`
 - Method: `POST`
+- URL: `https://v2.groupme.com/invites/{var}/claim`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -1621,14 +1617,14 @@ public final byte[] getBody() {
         return super.getBody();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/JoinGroupViewModel.java`
 
 #### CreateTopicRequest
 
 - File: `com/groupme/android/group/CreateTopicRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Topic`, `Topic.TopicCreateResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/{var}/subgroups`
 - JSON fields:
   - `topic`: `this.mTopic`
   - `description`: `this.mDescription`
@@ -1649,14 +1645,14 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/StartGroupFragment.java`
 
 #### CreateVerificationRequest
 
 - File: `com/groupme/android/group/directory/requests/CreateVerificationRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `NetworkResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/directories/{var}/verifications `
 - JSON fields:
   - `school_email`: `this.mEmail`
 - Body source:
@@ -1667,15 +1663,16 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/directory/validation/EnterEmailFragment.java`
 
 #### DeletePinnedMatchRequest
 
 - File: `com/groupme/android/group/directory/sports/pin/DeletePinnedMatchRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Unit`
 - Method: `DELETE`
+- URL: `https://api.groupme.com/v3/groups/{var}/pinned_match`
 - Endpoint builders: `Endpoints.Matchups.getPinnedMatchUrl(`
+- Request body: none observed
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/sports/pin/PinnedMatchRepository.java`
 
@@ -1686,12 +1683,15 @@ public final byte[] getBody() {
 - Method: `DELETE`
 - URL: `https://api.groupme.com/v3/groups/{var}/subgroups/{var}?include={var}`
 - Endpoint builders: `Endpoints.Groups.getTopicUrl(`
+- Request body: none observed
 
 #### DirectoryMemberProfileUpdateRequest
 
 - File: `com/groupme/android/group/directory/requests/DirectoryMemberProfileUpdateRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `DirectoryMemberProfileResponse`
 - Method: `PUT`
+- URL: `https://api.groupme.com/v3/directories/user/membership`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -1710,13 +1710,12 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/CampusProfileVisibilityFragment.java`
 
 #### DirectoryPreviewRequest
 
 - File: `com/groupme/android/group/directory/requests/DirectoryPreviewRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Directory`, `Directory.DirectoryPreviewEnvelope`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/directories/{var}/preview/{var}`
 
@@ -1724,6 +1723,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/sports/discover/DiscoverSportsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `SportsDiscoveryEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/sports/discover/FifaDiscoverNetworkDataSource.java`; method=`GET`
 
@@ -1731,7 +1731,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/requests/EmailToDirectoryRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Directory`, `Directory.DirectoryEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/directories/search`
 - JSON fields:
   - `school_email`: `this.mEmail`
 - Body source:
@@ -1742,21 +1744,20 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/directory/validation/EnterEmailFragment.java`
 
 #### EndGroupRequest
 
 - File: `com/groupme/android/group/EndGroupRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/GroupPreferences.java`
+- URL: `https://api.groupme.com/v3/groups/{var}/destroy`
+- Request body: none observed
 
 #### FormerGroupRequest
 
 - File: `com/groupme/android/group/FormerGroupRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group[]`, `Group.IndexResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/groups/former`
 - Query params: `include_all`
@@ -1765,6 +1766,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/search/GetCategoryGroupsRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `DirectoryGroup.GroupEnvelope`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/categories/{var}/groups?page={var}&per_page={var}`
 
@@ -1772,6 +1774,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/requests/GetDirectoryGroupsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `DirectoryGroup.GroupEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/DirectoryController.java`; method=`GET`
 
@@ -1779,14 +1782,15 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/search/GetDiscoverableGroupPreviewRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `Group.GroupPreviewResponse`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/directory/search/DiscoverBaseRecyclerViewAdapter.java`
+- URL: `https://api.groupme.com/v3/groups/{var}/preview`
 
 #### GetDiscoverableGroupsRequest
 
 - File: `com/groupme/android/group/directory/search/GetDiscoverableGroupsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group.SearchGroupsResponse`
 - Gson-serialized: `searchGroupsResponse`; `searchGroupsResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/DiscoverViewModel.java`; method=`GET`; url=https://api.groupme.com/v1/search?per_page=16; nearby path fragments: `https://`, `/search?latitude=`, `https://`, `/search?per_page=16`
@@ -1795,6 +1799,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/sports/americanfootball/campus/GetFootballMatchupsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `FootballMatchupsEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/sports/americanfootball/campus/FootballMatchupsNetworkDataSource.java`; method=`GET`; url=https://api.groupme.com/v2/matchups
 
@@ -1802,14 +1807,16 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/member/GetFormerMembersRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Member[]`, `Member.FormerMembersResult`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/MiniProfileFragment.java`
+- URL: `https://api.groupme.com/v3/groups/{var}/members?filter=inactive`
 
 #### GetGroupAvatarListRequest
 
 - File: `com/groupme/android/group/request/GetGroupAvatarListRequest.java`
 - Extends: `AssetRequest`
+- Inherits: `AssetRequest` (method/URL from base class constructor)
+- Response model(s): `List<? extends EventBannerList>`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p007util/GroupMeAssetManager.java`; url=https://cdn.groupme.com/assets/avatar/group/avatar.json; nearby path fragments: `https://`, `/assets/avatar/group/avatar.json`
@@ -1818,6 +1825,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/GetGroupLocationsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Location.GetGroupLocationsResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/groups/{var}/locations`
 - Endpoint builders: `Endpoints.Groups.getGroupLocationsUrl(`
@@ -1826,6 +1834,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/GetGroupRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group`, `Group.SingleResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/groups/{var}?include={var}`
 - Endpoint builders: `Endpoints.Groups.getUrl(`
@@ -1834,6 +1843,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/sports/soccer/GetGroupSportsEventRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ParsedSportsEvents`, `SportsEventEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/sports/soccer/SoccerSportsEventProvider.java`; method=`GET`; url=https://api.groupme.com/v3/groups/{var}/sports_events
 
@@ -1841,6 +1851,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/GetGroupTopicsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Topic.TopicIndexResponse`
 - Method: `GET`
 - Endpoint builders: `Endpoints.Groups.isUnreadSyncEnabled(`
 - Call sites (URL/method supplied by caller):
@@ -1850,6 +1861,8 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/requests/GetMajorListRequest.java`
 - Extends: `AssetRequest`
+- Inherits: `AssetRequest` (method/URL from base class constructor)
+- Response model(s): `List<? extends CampusUserMajor>`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p007util/GroupMeAssetManager.java`; url=https://cdn.groupme.com/assets/majors/majors.{var}.json?version={var}; nearby path fragments: `https://`, `/assets/majors/majors.`
@@ -1858,30 +1871,31 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/requests/GetMatchupsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Matchup.MatchupsEnvelope`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/directory/CampusViewModel.java`
+- URL: `https://api.groupme.com/v1/matchups`
 
 #### GetMembershipStatesRequest
 
 - File: `com/groupme/android/group/member/GetMembershipStatesRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `MembershipState.MembershipStatesResponse`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p003conversation/ConversationSyncExecutor.java`
+- URL: `https://api.groupme.com/v3/memberships/states?page={var}`
 
 #### GetPendingMembersRequest
 
 - File: `com/groupme/android/group/join_requests/GetPendingMembersRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ArrayList<JoinRequest>`, `JoinRequest.JoinRequestList`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/GroupPreferences.java`
+- URL: `https://api.groupme.com/v3/groups/{var}/pending_memberships`
 
 #### GetPendingMembershipStatusRequest
 
 - File: `com/groupme/android/group/join_requests/GetPendingMembershipStatusRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `StatusResponse`, `ProcessPendingMembersResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/groups/{var}/members/approvals/{var}`
 
@@ -1889,14 +1903,15 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/join_requests/GetPendingRequestSummaryRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `PendingRequestSummaryResponse`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/join_requests/PendingRequestsActivity.java`
+- URL: `https://api.groupme.com/v3/groups/pending_memberships`
 
 #### GetPinnedMatchRequest
 
 - File: `com/groupme/android/group/directory/sports/pin/GetPinnedMatchRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `PinnedMatchEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/sports/pin/PinnedMatchRepository.java`; method=`GET`; url=https://api.groupme.com/v3/groups/{var}/pinned_match
 
@@ -1904,6 +1919,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/GetTopicRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Topic.TopicGetResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/groups/{var}/subgroups/{var}?include={var}`
 - Endpoint builders: `Endpoints.Groups.getTopicUrl(`
@@ -1912,38 +1928,50 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/GroupAvatarRequest.java`
 - Extends: `ModifyGroupRequest`
+- Response model(s): `Uri`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
 - JSON fields:
   - `image_url`: `this.mNewAvatarUrl`
-  - `image_url`: `this.mOldAvatarUrl`
 
 #### GroupLikeIconRequest
 
 - File: `com/groupme/android/group/GroupLikeIconRequest.java`
 - Extends: `ModifyGroupRequest`
+- Response model(s): `Emoji`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
 - JSON fields:
   - `type`: `emoji`
-  - `reaction_type`: `"emoji"`
-  - `reaction_emoji_pack`: `Integer.valueOf(this.mEmoji.getPackId())`
-  - `reaction_emoji_id`: `Integer.valueOf(this.mEmoji.getPackOffset())`
+
+#### GroupLikeIconResetRequest
+
+- File: `com/groupme/android/group/GroupLikeIconResetRequest.java`
+- Extends: `GroupLikeIconRequest`
+- Inherits: `GroupLikeIconRequest` (method/URL from base class constructor)
+- Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/{group_id}/update`
+- Request body: none observed
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/group/EditGroupDetailsFragment.java`
 
 #### HighlightsRequest
 
 - File: `com/groupme/android/group/popular/HighlightsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Message.IndexResponse`
 - Method: `GET`
-- URL: `https://api.groupme.com/v4//likes/direct_messages/for_me?other_user_id={var}`
+- URL: `https://api.groupme.com/v3/groups/{var}/likes?period={week|day}`
+- URL: `{var}https://api.groupme.com/v3/pinned/groups/{var}/messages`
+- URL: `{var}https://api.groupme.com/v3/pinned/direct_messages?other_user_id={var}`
+- URL: `https://api.groupme.com/v3/groups/{var}/likes/mine`
 - Endpoint builders: `Endpoints.PinnedMessages.appendProfileCurrentIfEnabled(`
-- JSON fields:
-  - `send_status`: `(Integer) 2`
 
 #### InviteRequest
 
 - File: `com/groupme/android/group/InviteRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group`, `Group.JoinGroupResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/ClaimInviteRequest.java`; method=`GET`; url=https://v2.groupme.com/invites/{var}; nearby path fragments: `https://`, `/invites/`, `/claim`
 
@@ -1951,6 +1979,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/requests/JoinDirectoryRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Directory[]`, `Directory.UserDirectoriesEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/campusverification/repo/CampusVerificationRepository.java`; method=`PUT`; url=https://api.groupme.com/v3/directories/verifications/{var}
 
@@ -1958,6 +1987,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/JoinGroupPreviewRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `Group`, `Group.JoinGroupPreviewResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/groups/{var}/preview/{var}`
 
@@ -1965,12 +1995,13 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/JoinGroupRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `JoinGroupResult`, `Group.JoinGroupResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/{var}/join`
 - JSON fields:
   - `response`: `this.mJoinQuestionResponse`
   - `directory_id`: `this.mDirectoryId`
   - `answer`: `jsonObject2`
-  - `status`: `str2`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -1989,24 +2020,22 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/JoinGroupViewModel.java`
 
 #### LeaveDirectoryRequest
 
 - File: `com/groupme/android/group/directory/requests/LeaveDirectoryRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `DELETE`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/ProfileFragment.java`
+- URL: `https://api.groupme.com/v3/directories/{var}/membership`
+- Request body: none observed
 
 #### LeaveGroupRequest
 
 - File: `com/groupme/android/group/LeaveGroupRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/GroupPreferences.java`
+- URL: `https://v2.groupme.com/groups/{var}/memberships/{var}/destroy`
+- Request body: none observed
 
 #### ModifyGroupDirectoryRequest
 
@@ -2027,32 +2056,10 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/ModifyGroupRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `T`, `Group.SingleResponse`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{var}/update`
 - Endpoint builders: `Endpoints.Groups.getUpdateGroupUrl(`
-- JSON fields:
-  - `group_id`: `group.id`
-  - `name`: `group.name`
-  - `group_type`: `group.type`
-  - `description`: `group.description`
-  - `office_mode`: `Integer.valueOf(group.office_mode ? 1 : 0)`
-  - `image_url`: `group.image_url`
-  - `share_url`: `group.share_url`
-  - `share_code`: `group.share_qr_code_url`
-  - `message_count`: `Integer.valueOf(group.messages.count)`
-  - `created_at`: `Long.valueOf(group.created_at)`
-  - `updated_at`: `Long.valueOf(group.updated_at)`
-  - `require_approval`: `Boolean.valueOf(group.requires_approval)`
-  - `require_join_question`: `Boolean.valueOf(group.show_join_question)`
-  - `message_deletion_mode`: `GsonHelper.getInstance().getGson().toJson(group.message_deletion_mode)`
-  - `join_question`: `joinQuestion.text`
-  - `visibility`: `str2`
-  - `visibility`: `"hidden"`
-  - `copilot_message_permission`: `Group.CopilotBotSettings.MESSAGE_PERMISSION_EVERYBODY`
-  - `copilot_message_permission`: `str`
-  - `reaction_type`: `reaction.type`
-  - `reaction_emoji_id`: `Integer.valueOf(group.like_icon.pack_id)`
-  - `reaction_emoji_pack`: `group.like_icon.type`
 - Gson-serialized: `group.message_deletion_mode`
 - Body source:
 ```java
@@ -2069,6 +2076,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/ModifyTopicRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `T`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v3/groups/{var}/subgroups/{var}?include={var}`
 - Endpoint builders: `Endpoints.Groups.getTopicUrl(`
@@ -2083,16 +2091,32 @@ public final byte[] getBody() {
     }
 ```
 
+#### MuteAllRequest
+
+- File: `com/groupme/android/group/MuteAllRequest.java`
+- Extends: `MuteGroupRequest`
+- Inherits: `MuteGroupRequest` (method/URL from base class constructor)
+- Response model(s): `Group.MembershipResponse`
+- Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/{var}/subgroups/{var}/{mute|unmute}`
+- URL: `https://api.groupme.com/v3/groups/{var}/memberships/{mute_all|unmute_all}`
+- URL: `https://v2.groupme.com/groups/{var}/memberships/{mute|unmute}`
+- Request body: none observed
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/p003conversation/GroupTopicsInterstitialFragment.java`
+
 #### MuteGroupRequest
 
 - File: `com/groupme/android/group/MuteGroupRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group.MembershipResponse`
 - Method: `POST`
-- URL: `https://api.groupme.com/v3/groups/{var}/subgroups/{var}/{var}`
+- URL: `https://api.groupme.com/v3/groups/{var}/subgroups/{var}/{mute|unmute}`
+- URL: `https://api.groupme.com/v3/groups/{var}/memberships/{mute_all|unmute_all}`
+- URL: `https://v2.groupme.com/groups/{var}/memberships/{mute|unmute}`
 - JSON fields:
   - `recap_enabled`: `Boolean.TRUE`
   - `duration`: `Integer.valueOf(i)`
-  - `recap_enabled`: `Integer.valueOf(member.recap_enabled ? 1 : 0)`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -2110,10 +2134,25 @@ public final byte[] getBody() {
     }
 ```
 
+#### MuteTopicRequest
+
+- File: `com/groupme/android/group/MuteTopicRequest.java`
+- Extends: `MuteGroupRequest`
+- Inherits: `MuteGroupRequest` (method/URL from base class constructor)
+- Response model(s): `Group.MembershipResponse`
+- Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/{var}/subgroups/{var}/{mute|unmute}`
+- URL: `https://api.groupme.com/v3/groups/{var}/memberships/{mute_all|unmute_all}`
+- URL: `https://v2.groupme.com/groups/{var}/memberships/{mute|unmute}`
+- Request body: none observed
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/p003conversation/InterstitialActionModeCallback.java`
+
 #### NearbyDirectoriesRequest
 
 - File: `com/groupme/android/group/directory/requests/NearbyDirectoriesRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `List<? extends Directory>`, `Directory.NearbyDirectoriesEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/validation/schoolfirst/SchoolDirectoryRepository.java`; method=`GET`; url=https://api.groupme.com/v1/search/directories/nearby; nearby path fragments: `https://`, `/search/directories/nearby`
 
@@ -2131,6 +2170,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/group/join_requests/PendingMembershipApprovalRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `{var}`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2139,13 +2179,12 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/ContactSheet.java`
 
 #### PostCreateUpdateRequest
 
 - File: `com/groupme/android/group/PostCreateUpdateRequest.java`
 - Extends: `ModifyGroupRequest`
+- Response model(s): `Group`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
 - JSON fields:
@@ -2160,7 +2199,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/join_requests/ProcessPendingMembersRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ProcessPendingMembersResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/{var}/members/approvals`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2175,13 +2216,12 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/join_requests/PendingMembershipViewModel.java`
 
 #### PutPinnedMatchRequest
 
 - File: `com/groupme/android/group/directory/sports/pin/PutPinnedMatchRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Unit`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v3/groups/{var}/pinned_match`
 - Endpoint builders: `Endpoints.Matchups.getPinnedMatchUrl(`
@@ -2202,17 +2242,18 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/requests/RecommendDirectoryRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Directory`, `Directory.DirectoryPreviewEnvelope`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/member/campus/AddMemberCampusRepository.java`
+- URL: `https://api.groupme.com/v3/directories/recommend`
 
 #### RejoinGroupRequest
 
 - File: `com/groupme/android/group/RejoinGroupRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group`
 - Method: `POST`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/LeaveGroupHelper$$ExternalSyntheticLambda0.java`
+- URL: `https://v2.groupme.com/groups/{var}/memberships/activate`
+- Request body: none observed
 
 #### RemoveGroupLocationRequest
 
@@ -2220,20 +2261,23 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `DELETE`
 - URL: `https://api.groupme.com/v3/groups/{var}/locations/{var}`
+- Request body: none observed
 
 #### RemoveMemberRequest
 
 - File: `com/groupme/android/group/member/RemoveMemberRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/ContactSheet.java`
+- URL: `https://api.groupme.com/v3/groups/{var}/members/{var}/remove`
+- Request body: none observed
 
 #### ResetGroupLinkRequest
 
 - File: `com/groupme/android/group/ResetGroupLinkRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group`, `Group.SingleResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/{var}?include={var}`
 - Endpoint builders: `Endpoints.Groups.getUrl(`
 - Body source:
 ```java
@@ -2249,6 +2293,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/group/directory/requests/SaveUserMajorsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `PUT`
+- URL: `https://api.groupme.com/v3/directories/user/majors`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2267,21 +2312,20 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/directory/MajorSelectionFragment.java`
 
 #### SearchCampusDirectoryUsersRequest
 
 - File: `com/groupme/android/group/directory/search/SearchCampusDirectoryUsersRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `CampusUserInfo.Response`, `CampusUserInfo.UsersResponse`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/directory/CampusDirectoryFragment.java`
+- URL: `https://api.groupme.com/v1/search/directory/users?from={var}&per_page=20`
 
 #### SearchCampusEventRequest
 
 - File: `com/groupme/android/group/directory/events/SearchCampusEventRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `CampusEventsResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/viewmodels/CampusEventsViewModel.java`; method=`GET`; url=https://api.groupme.com/v1/search/directories_events?; nearby path fragments: `https://`, `/search/directories_events?`
 
@@ -2289,6 +2333,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/search/SearchCampusRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `SearchCampusResponse`, `SearchCampusResponseEnvelope`
 - Gson-serialized: `searchCampusResponseEnvelope.getResponse()`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/CampusViewModel.java`; method=`GET`; url=https://api.groupme.com/v1/search/directory
@@ -2297,6 +2342,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/search/SearchDirectoryGroupsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group.SearchGroupsResponse.Response`, `Group.SearchGroupsResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v1/search/directories?query={var}&from={var}&per_page={var}`
 
@@ -2304,6 +2350,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/search/SearchDiscoverableGroupsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group.SearchGroupsResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/search/DiscoverSearchFragment.java`; method=`GET`; url=https://api.groupme.com/v1/search?query={var}&from={var}&latitude={var}&longitude={var}&per_page=11; nearby path fragments: `https://`, `/search?query=`, `https://`, `/search?query=`
 
@@ -2311,6 +2358,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/SearchDiscoverableLocationsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Location.SearchLocationResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/settings/AddGroupLocationSearchFragment.java`; method=`GET`; url=https://api.groupme.com/v1/location/locations?query={var}
 
@@ -2318,6 +2366,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/search/SearchNearbyGroupsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group.SearchGroupsResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/search/DiscoverSearchFragment.java`; method=`GET`; url=https://api.groupme.com/v1/search/nearby?query={var}&from={var}&latitude={var}&longitude={var}&per_page=12; nearby path fragments: `https://`, `/search/nearby?from=`, `https://`, `/search/nearby?query=`
 
@@ -2325,6 +2374,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/SearchNearbyLocationsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Location.SearchLocationResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v1/location/nearby?latitude={var}&longitude={var}`
 - Endpoint builders: `Endpoints.Location.getNearbyLocationsUrl(`
@@ -2333,6 +2383,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/search/SearchPopularGroupsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group.SearchGroupsResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/search/DiscoverSearchFragment.java`; method=`GET`; nearby path fragments: `https://`, `/search/popular?from=`, `https://`, `/search/popular?query=`
 
@@ -2340,6 +2391,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/directory/search/SearchTrendingGroupsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Group.SearchGroupsResponse.Response`, `Group.SearchGroupsResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/search/DiscoverSearchFragment.java`; method=`GET`; url=https://api.groupme.com/v1/search?query={var}&from={var}&latitude={var}&longitude={var}&per_page=11; nearby path fragments: `https://`, `/search/trending?from=`, `https://`, `/search/trending?query=`
 
@@ -2348,6 +2400,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/group/directory/sports/soccer/SetSportsChatTeamRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `PUT`
+- URL: `https://api.groupme.com/v3/groups/{var}/sports_team`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2358,15 +2411,15 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/directory/sports/soccer/SportsChatJoinPopupDialogFragment.java`
 
 #### ShareableGroupRequest
 
 - File: `com/groupme/android/group/ShareableGroupRequest.java`
 - Extends: `ModifyGroupRequest`
+- Response model(s): `Group`, `Group.SingleResponse`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
+- Request body: none observed
 
 #### SportsMomentData
 
@@ -2384,7 +2437,9 @@ public final String getBody() {
 
 - File: `com/groupme/android/group/StartGroupRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `Group`, `Group.SingleResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/groups`
 - JSON fields:
   - `name`: `this.mGroupName`
   - `image_url`: `this.mImageServiceUrl`
@@ -2439,64 +2494,67 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/StartGroupFragment.java`
 
 #### TopicLikeIconRequest
 
 - File: `com/groupme/android/group/TopicLikeIconRequest.java`
 - Extends: `ModifyTopicRequest`
+- Response model(s): `Emoji`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/subgroups/{topic_id}`
 - JSON fields:
   - `type`: `emoji`
-  - `reaction_type`: `"emoji"`
-  - `reaction_emoji_pack`: `Integer.valueOf(this.mEmoji.getPackId())`
-  - `reaction_emoji_id`: `Integer.valueOf(this.mEmoji.getPackOffset())`
+
+#### TopicLikeIconResetRequest
+
+- File: `com/groupme/android/group/TopicLikeIconResetRequest.java`
+- Extends: `TopicLikeIconRequest`
+- Inherits: `TopicLikeIconRequest` (method/URL from base class constructor)
+- Method: `PUT`
+- URL: `https://api.groupme.com/v3/groups/{group_id}/subgroups/{topic_id}`
+- Request body: none observed
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/group/EditGroupDetailsFragment.java`
 
 #### UnSendJoinGroupRequest
 
 - File: `com/groupme/android/group/join_requests/UnSendJoinGroupRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `DELETE`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/join_requests/PendingRequestsViewModel.java`
+- URL: `https://api.groupme.com/v3/groups/{var}/revoke_join`
+- Request body: none observed
 
 #### UnbanMemberRequest
 
 - File: `com/groupme/android/group/member/UnbanMemberRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/MiniProfileFragment.java`
+- URL: `https://v2.groupme.com/groups/{var}/memberships/{var}/activate`
+- Request body: none observed
 
 #### UpdateGroupRequest
 
 - File: `com/groupme/android/group/UpdateGroupRequest.java`
 - Extends: `ModifyGroupRequest`
+- Response model(s): `GroupUpdateInfo`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/update`
 - JSON fields:
   - `name`: `this.mGroup.getName()`
   - `description`: `this.mGroup.getDesc()`
   - `image_url`: `this.mGroup.getAvatarUrl()`
-  - `image_url`: `this.mOldGroup.avatarUrl`
-  - `description`: `this.mOldGroup.desc`
-  - `name`: `this.mOldGroup.name`
-  - `name`: `this.mGroup.name`
-  - `image_url`: `this.mGroup.avatarUrl`
-  - `description`: `this.mGroup.desc`
 
 #### UpdateMemberInfoRequest
 
 - File: `com/groupme/android/group/UpdateMemberInfoRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Member.UpdateMemberResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/{var}/memberships/update`
 - JSON fields:
   - `nickname`: `str`
   - `avatar_url`: `(String) null`
   - `avatar_url`: `this.mAvatarUrl`
-  - `image_url`: `str2`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2518,14 +2576,14 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/EditGroupProfileFragment.java`
 
 #### UpdateRollRequest
 
 - File: `com/groupme/android/group/UpdateRollRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `UpdateRollResponse`, `Group.UpdateRollResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/{var}/members/{var}/update`
 - JSON fields:
   - `role`: `this.mRole`
 - Gson-serialized: `(JsonElement) jsonObject`
@@ -2537,14 +2595,14 @@ public final byte[] getBody() {
         return GsonHelper.getInstance().getGson().toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/ContactSheet.java`
 
 #### UpdateSystemMessageSettingsRequest
 
 - File: `com/groupme/android/group/UpdateSystemMessageSettingsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `SystemMessageSettings`, `Group.SingleResponse`
 - Method: `PUT`
+- URL: `https://api.groupme.com/v3/groups/{var}/settings`
 - Gson-serialized: `categories`
 - Body source:
 ```java
@@ -2573,8 +2631,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/group/GroupPreferences.java`
 
 #### UpdateThemeRequest
 
@@ -2626,6 +2682,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/group/UpdateTopicRequest.java`
 - Extends: `ModifyTopicRequest`
+- Response model(s): `UpdateGroupRequest.GroupUpdateInfo`, `TopicResponse`
 - Method: `PUT`
 - URL: `https://api.groupme.com/v3/groups/{group_id}/subgroups/{topic_id}`
 - JSON fields:
@@ -2633,21 +2690,12 @@ public final byte[] getBody() {
   - `description`: `this.mGroup.getDesc()`
   - `avatar_url`: `this.mGroup.getAvatarUrl()`
   - `group_type`: `this.mGroup.getType()`
-  - `name`: `topicResponse.topic.name`
-  - `image_url`: `topicResponse.topic.avatarUrl`
-  - `description`: `topicResponse.topic.description`
-  - `group_type`: `topicResponse.topic.type`
-  - `image_url`: `this.mOldGroup.getAvatarUrl()`
-  - `description`: `this.mOldGroup.getDesc()`
-  - `name`: `this.mOldGroup.getName()`
-  - `group_type`: `this.mOldGroup.getType()`
-  - `name`: `this.mGroup.getName()`
-  - `image_url`: `this.mGroup.getAvatarUrl()`
 
 #### UserDirectoriesRequest
 
 - File: `com/groupme/android/group/directory/requests/UserDirectoriesRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Directory[]`, `Directory.UserDirectoriesEnvelope`
 - Gson-serialized: `userDirectoriesEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/directory/DirectoryController.java`; method=`GET`; url=https://api.groupme.com/v3/directories
@@ -2659,6 +2707,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/image/picker/media_search/bing/BingImageRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `BingResponse`
 - Method: `GET`
 - URL: `https://media-proxy.groupme.com/json.aspx?Sources={var}image&Query={var}&Image.Offset={var}`
 
@@ -2666,21 +2715,22 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/image/picker/media_search/bing/BingVideoRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `BingResponse`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/image/picker/media_search/bing/BingVideosFragment.java`
+- URL: `https://media-proxy.groupme.com/json.aspx?Sources=video&Query={var}&Video.Offset={var}`
 
 #### CuratedMediaRequest
 
 - File: `com/groupme/android/image/picker/media_search/CuratedMediaRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `CuratedMedia`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/image/picker/media_search/MediaSearchPopularFragment.java`
+- URL: `https://api.groupme.com/v1/curated-media`
 
 #### ErrorResponseCache
 
 - File: `com/groupme/android/image/ErrorResponseCache.java`
+- Response model(s): `String, String`
 - JSON fields:
   - `cache_version`: `Integer.valueOf(i)`
   - `keys`: `gson.toJsonTree(snapshot())`
@@ -2692,10 +2742,8 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/image/GifFetchRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `byte[]`
 - Method: `GET`
-- JSON fields:
-  - `User-Agent`: `Configuration.getInstance().getNinjaUserAgent()`
-  - `Accept`: `StorageUtils.MIME_TYPE_GIF`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/image/ImageServiceUploader.java`
 
@@ -2703,10 +2751,8 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/image/GifLoadRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `byte[]`
 - Method: `GET`
-- JSON fields:
-  - `User-Agent`: `Configuration.getInstance().getNinjaUserAgent()`
-  - `Accept`: `StorageUtils.MIME_TYPE_GIF`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/image/GifLoader.java`
 
@@ -2714,9 +2760,8 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/image/GifvRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `File`
 - Method: `GET`
-- JSON fields:
-  - `User-Agent`: `Configuration.getInstance().getNinjaUserAgent()`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/widget/GifvView.java`
 
@@ -2724,6 +2769,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/image/picker/media_search/giphy/GiphySearchRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `GiphyResult`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/image/picker/media_search/giphy/GiphySearchFragment.java`
@@ -2735,6 +2781,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/location/CurrentLocationRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Location.Point`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/location/LocationManagerKt.java`; method=`GET`
 
@@ -2745,6 +2792,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/login/CancelAccountDeletionRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `CancelEvictionEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/login/LoginActivity$$ExternalSyntheticLambda0.java`; method=`POST`
 
@@ -2787,26 +2835,19 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/login/LoginRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `LoginResponse`
 - Method: `POST`
+- URL: `https://v2.groupme.com/access_tokens`
 - Endpoint builders: `Endpoints.Users.getDeleteSmsModeUrl(`
-- JSON fields:
-  - `X-Access-Token`: `AccountUtils.getHashedLoginToken(this.mContext, this.mParams.get(KEY_USERNAME))`
-  - `StatusCode`: `LoginHelper.getVolleyErrorStatusCode(volleyError)`
-  - `StackTrace`: `LoginHelper.getVolleyErrorMessage(volleyError)`
-  - `NetworkFailed`: `LoginHelper.getVolleyErrorNetworkFailed(volleyError)`
-  - `StatusCode`: `Integer.valueOf(i).toString()`
-  - `StackTrace`: `strCreateAccount`
-  - `LoginStep`: `"Add Account"`
-  - `NetworkFailed`: `String.valueOf(false)`
-  - `LoginStep`: `"GroupMe Authorization"`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/login/LoginActivity.java`
+- Request body: none observed
 
 #### MfaLoginRequest
 
 - File: `com/groupme/android/login/MfaLoginRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `LoginResponse`
 - Method: `POST`
+- URL: `https://v2.groupme.com/access_tokens`
 - Endpoint builders: `Endpoints.Users.getDeleteSmsModeUrl(`
 - JSON fields:
   - `username`: `this.mEmail.trim()`
@@ -2814,15 +2855,6 @@ public final byte[] getBody() {
   - `app_id`: `Installation.getPlatformId()`
   - `app_version`: `Integer.toString(Configuration.getInstance().getVersionCode())`
   - `device_id`: `Installation.getOrCreateDeviceId(this.mContext)`
-  - `Content-Type`: `JSON_MIME_TYPE`
-  - `StatusCode`: `LoginHelper.getVolleyErrorStatusCode(volleyError)`
-  - `StackTrace`: `LoginHelper.getVolleyErrorMessage(volleyError)`
-  - `NetworkFailed`: `LoginHelper.getVolleyErrorNetworkFailed(volleyError)`
-  - `StatusCode`: `Integer.valueOf(i).toString()`
-  - `StackTrace`: `strCreateAccount`
-  - `LoginStep`: `"Add Account"`
-  - `NetworkFailed`: `String.valueOf(false)`
-  - `LoginStep`: `"GroupMe Authorization"`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -2839,8 +2871,6 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/login/LoginHelper.java`
 
 
 ### Area: media (1)
@@ -2848,8 +2878,9 @@ public final byte[] getBody() {
 #### MediaUploadUrlRequest
 
 - File: `com/groupme/android/media/MediaUploadUrlRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
+- Response model(s): `UploadUrlsModel`
 - Method: `POST`
+- URL: `https://m.groupme.com{var}/uploads`
 - JSON fields:
   - `extension`: `this.uploadRequestModel.getExtension()`
   - `senderId`: `this.uploadRequestModel.getSenderId()`
@@ -2880,8 +2911,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/media/BaseMediaUploader.java`
 
 
 ### Area: message (10)
@@ -2891,10 +2920,8 @@ public final byte[] getBody() {
 - File: `com/groupme/android/message/ApproveMessageRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
-- JSON fields:
-  - `is_dm_request`: `(Integer) 0`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/MiniProfileFragment.java`
+- URL: `https://api.groupme.com/v3/chats/{var}/approve`
+- Request body: none observed
 
 #### DeleteMessageRequest
 
@@ -2902,17 +2929,15 @@ public final byte[] getBody() {
 - Extends: `BaseAuthenticatedRequest`
 - Method: `DELETE`
 - URL: `https://api.groupme.com/v3/conversations/{var}/messages/{var}`
-- JSON fields:
-  - `conversation_id`: `this.mConversationId`
-  - `message_id`: `this.mMessageId`
-  - `deleted_at`: `Long.valueOf(System.currentTimeMillis())`
-  - `message_text`: `getContext().getString(R.string.message_deleted_sender)`
+- Request body: none observed
 
 #### EditMessageRequest
 
 - File: `com/groupme/android/message/EditMessageRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Message.SingleMessageResponse`
 - Method: `PUT`
+- URL: `https://api.groupme.com/v4/groups/{var}/messages/{var}`
 - URL: `https://api.groupme.com/v4/direct_messages/{var}/messages/{var}`
 - Gson-serialized: `(JsonElement) editMessagePayloadBuilder.build()`; `this.newMessage.getMentions()`; `this.newMessage.getEmojiCharMap()`
 - Body source:
@@ -2936,15 +2961,13 @@ public final byte[] getBody() {
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/messages/{var}/{var}/{var}`
 - Endpoint builders: `Endpoints.Messages.postFavoritesUrl(`
-- JSON fields:
-  - `favorited_by`: `sb.toString()`
-  - `conversation_id`: `this.mConversationId`
-  - `message_id`: `this.mMessageId`
+- Request body: none observed
 
 #### GetMessagesRequest
 
 - File: `com/groupme/android/message/GetMessagesRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `Message.IndexResponse`, `Message.DirectMessageIndexResponse`, `Message.GroupIndexResponse`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/message/MessageService.java`
@@ -2953,6 +2976,8 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/message/GetReactionsListRequest.java`
 - Extends: `AssetRequest`
+- Inherits: `AssetRequest` (method/URL from base class constructor)
+- Response model(s): `List<? extends MessageReaction>`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p007util/GroupMeAssetManager.java`; url=https://cdn.groupme.com/assets/reactions.json?version={var}; nearby path fragments: `https://`, `/assets/reactions.json?version=`
@@ -2962,10 +2987,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/message/PinMessageRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
-- JSON fields:
-  - `conversation_id`: `this.mMessage.getConversationId()`
-  - `message_id`: `this.mMessage.getId()`
-  - `send_status`: `(Integer) 2`
+- Request body: none observed
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p007util/PinMessageUtils.java`
 
@@ -2973,6 +2995,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/message/PostMessageRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `Message.SendMessageResponse`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/groups/{var}/messages`
 - Endpoint builders: `Endpoints.Messages.postUrl(`
@@ -3002,17 +3025,6 @@ public final byte[] getBody() {
   - `attachments`: `this.mAttachmentArray`
   - `charmap`: `gson.toJsonTree(iArr)`
   - `supported_cards`: `jsonArray`
-  - `ConversationType`: `String.valueOf(inflightMessage.getConversationType())`
-  - `isReply`: `inflightMessage.getReply() != null ? "true" : "false"`
-  - `attachmentType`: `inflightMessage.getAttachmentType().mValue`
-  - `ArchitectureType`: `mediaUploadArchitectureType.getLabel()`
-  - `CombinedCarousal`: `RecordTag.m() ? "true" : "false"`
-  - `BackgroundUpload`: `ECSManager.getEcsConfigs().getMediaVNext().getWorkManagerEnabled() ? "true" : "false"`
-  - `Sent Message`: `z`
-  - `fileSize`: `String.valueOf(this.mMessage.getDocument().file_size)`
-  - `mimeType`: `this.mMessage.getDocument().mime_type`
-  - `send_status`: `(Integer) 2`
-  - `ErrorMessage`: `str2`
 - Gson-serialized: `(JsonElement) messagePayloadBuilder.build()`
 - Body source:
 ```java
@@ -3160,6 +3172,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/message/SingleMessageRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Message`, `Message.SingleMessageResponse`
 - Method: `GET`
 - Query params: `profile`
 - Call sites (URL/method supplied by caller):
@@ -3172,6 +3185,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/multi_factor_auth/CheckVerificationStatusRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `LongPinState`, `MfaChannelEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/multi_factor_auth/MfaPollingService.java`; method=`GET`; url=https://api.groupme.com/v3/verifications/{var}
 
@@ -3180,6 +3194,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/multi_factor_auth/ConfirmPinRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/verifications/{var}/confirm`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -3195,7 +3210,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/multi_factor_auth/CreateMfaChannelRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `MfaChannelEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/user/mfa/channel`
 - JSON fields:
   - `phone_number`: `KEY_METHOD`
 - Body source:
@@ -3213,14 +3230,13 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/multi_factor_auth/EnableMfaViewModel.java`
 
 #### InitiateVerificationRequest
 
 - File: `com/groupme/android/multi_factor_auth/InitiateVerificationRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/verifications/{var}/initiate`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -3237,8 +3253,6 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/login/MfaPollingLoginFragment.java`
 
 
 ### Area: net (4)
@@ -3247,9 +3261,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/net/BaseAuthenticatedRequest.java`
 - Extends: `BaseRequest`
-- JSON fields:
-  - `Request`: `getDiagnosticRequestName()`
-  - `Content-Type`: `JSON_MIME_TYPE`
+- Response model(s): `T`, `Map`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/login/LoginRequest.java`; method=`POST`; url=https://api.groupme.com/v3/users/sms_mode/delete
 
@@ -3257,6 +3269,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/net/presence/GetGroupMembersPresenceRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `GroupMembersPresenceResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/group/member/MembersFragment.java`; method=`GET`; url=https://api.groupme.com/v1/presence/groups/{var}/members
 
@@ -3264,6 +3277,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/net/presence/GetUserPresenceRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `UserPresenceResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v1/presence/users/{var}`
 - Query params: `directory_id`, `group_id`
@@ -3272,7 +3286,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/net/presence/UpdateUserPresenceRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `JSONObject`
 - Method: `PUT`
+- URL: `https://api.groupme.com/v1/presence/status`
 - Gson-serialized: `new UpdatePresenceRequestBody(this.status, this.manual ? Boolean.TRUE : null)`
 - Body source:
 ```java
@@ -3282,8 +3298,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p007util/PresenceUtils.java`
 
 
 ### Area: notification (17)
@@ -3541,6 +3555,7 @@ public CharSequence getBody() {
 #### CastMultiVoteRequest
 
 - File: `com/groupme/android/p002chat/poll/CastMultiVoteRequest.java`
+- Extends: `CastVoteRequest`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/poll/{var}/{var}`
 - Body source:
@@ -3560,8 +3575,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p002chat/poll/CastVoteRequest.java`
 - Extends: `BaseAuthenticatedRequest`
-- JSON fields:
-  - `poll`: `GsonHelper.getInstance().getGson().toJson(pollEnvelope)`
+- Response model(s): `Poll`
 - Gson-serialized: `pollEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p002chat/poll/PollOptionsAdapter.java`; method=`POST`; url=https://api.groupme.com/v3/poll/{var}/{var}/{var}
@@ -3571,39 +3585,17 @@ public final byte[] getBody() {
 - File: `com/groupme/android/p002chat/settings/ClearHistoryRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://v2.groupme.com/groups/{var}/clear_history`
 - URL: `https://v2.groupme.com/direct_messages/clear_history?other_user_id={var}`
-- JSON fields:
-  - `message_count`: `(Integer) 0`
-  - `last_message_created_at`: `(Integer) 0`
-  - `last_read_message`: `(Integer) 0`
-  - `last_message_id`: `(Integer) 0`
-  - `last_message_photo`: `(Integer) 0`
-  - `last_message_collect`: `(Integer) 0`
-  - `last_message_location`: `(Integer) 0`
-  - `last_message_video`: `(Integer) 0`
-  - `last_message_mentioned`: `(Integer) 0`
-  - `last_message_event`: `(Integer) 0`
-  - `last_message_poll`: `(Integer) 0`
-  - `last_message_vanishing_post`: `(Integer) 0`
-  - `last_message_document`: `(Integer) 0`
-  - `last_message_reply`: `(Integer) 0`
-  - `last_message_deleted_at`: `(Integer) 0`
-  - `last_viewed_at`: `Long.valueOf(System.currentTimeMillis() / 1000)`
-  - `updated_at`: `Long.valueOf(System.currentTimeMillis() / 1000)`
+- Request body: none observed
 
 #### CreatePollRequest
 
 - File: `com/groupme/android/p002chat/poll/CreatePollRequest.java`
 - Extends: `BaseCorrelatedAuthenticationRequest`
+- Response model(s): `Poll.CreatePollResponse`
 - Method: `POST`
-- JSON fields:
-  - `NetworkFailed`: `LoginHelper.getVolleyErrorNetworkFailed(networkError)`
-  - `StackTrace`: `LoginHelper.getVolleyErrorMessage(networkError)`
-  - `TooManyPolls`: `String.valueOf(true)`
-  - `StatusCode`: `Integer.valueOf(i).toString()`
-  - `NetworkFailed`: `String.valueOf(false)`
-  - `poll`: `sGson.toJson(pollEnvelope)`
-  - `poll_id`: `pollEnvelope.data.id`
+- URL: `https://api.groupme.com/v3/poll/{var}`
 - Gson-serialized: `this.mPoll.data`; `pollEnvelope`
 - Body source:
 ```java
@@ -3619,32 +3611,29 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/message/PostMessageQueue.java`
 
 #### DeleteChatRequest
 
 - File: `com/groupme/android/p002chat/DeleteChatRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `DELETE`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/MiniProfileFragment$$ExternalSyntheticLambda2.java`
+- URL: `https://api.groupme.com/v3/chats/{var}`
+- Request body: none observed
 
 #### EndPollRequest
 
 - File: `com/groupme/android/p002chat/poll/EndPollRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Poll`
 - Method: `POST`
-- JSON fields:
-  - `poll`: `GsonHelper.getInstance().getGson().toJson(pollEnvelope)`
+- URL: `https://api.groupme.com/v3/poll/{var}/{var}/end`
 - Gson-serialized: `pollEnvelope`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p002chat/poll/PollDetailFragment.java`
 
 #### EventRefreshRequest
 
 - File: `com/groupme/android/p002chat/calendar/EventRefreshRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Event`, `Event.SingleResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/conversations/{var}/events/show?event_id={var}`
 - Endpoint builders: `Endpoints.Events.showUrl(`
@@ -3653,32 +3642,11 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p002chat/gallery/GalleryRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Gallery.GalleryResponse`
 - Method: `GET`
+- URL: `https://api.groupme.com/v3/conversations/{var}/gallery`
 - Query params: `before`, `since`
 - Endpoint builders: `Endpoints.Gallery.getUrlBuilder(`
-- JSON fields:
-  - `conversation_id`: `this.mConversationId`
-  - `message_id`: `gallery.id`
-  - `source_guid`: `gallery.source_guid`
-  - `sender_id`: `gallery.sender_id`
-  - `sender_name`: `gallery.name`
-  - `sender_avatar_url`: `gallery.avatar_url`
-  - `created_at`: `Long.valueOf(gallery.created_at)`
-  - `message_text`: `gallery.text`
-  - `spam_hidden`: `Integer.valueOf(gallery.hidden ? 1 : 0)`
-  - `favorited_by`: `TextUtils.join(RRuleConstants.DAY_LIST_DELIMITER, strArr)`
-  - `emoji_placeholder`: `attachment.placeholder`
-  - `emoji_charmap`: `GsonHelper.getInstance().getGson().toJson(attachment.charmap)`
-  - `blur_hash`: `str`
-  - `media_url`: `attachment2.url`
-  - `media_type`: `(Integer) 0`
-  - `media_type`: `(Integer) 1`
-  - `media_type`: `(Integer) 2`
-  - `emoji_placeholder`: `attachment2.placeholder`
-  - `emoji_charmap`: `GsonHelper.getInstance().getGson().toJson(attachment2.charmap)`
-  - `media_type`: `(Integer) 3`
-  - `media_url`: `"file-url"`
-  - `document_id`: `attachment2.file_id`
 - Gson-serialized: `attachment.charmap`; `attachment2.charmap`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p002chat/mediacanvas/MediaCanvasActivity.java`; method=`PUT`
@@ -3695,6 +3663,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p002chat/inline/InlineDownloaderRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `InlineContentModel`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p002chat/inline/InlineContentLoader.java`
@@ -3703,6 +3672,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p002chat/attachment/location/NearbyVenuesRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ArrayList<Venue>`, `Venue.VenuesResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v1/location/nearby?latitude={var}&longitude={var}`
 - Endpoint builders: `Endpoints.Location.getNearbyLocationsUrl(`
@@ -3711,6 +3681,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p002chat/poll/PollRefreshRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Poll`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/poll/{var}/{var}`
 
@@ -3719,6 +3690,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/p002chat/ReadReceiptRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://v2.groupme.com/read_receipts`
 - JSON fields:
   - `chat_id`: `strM`
   - `message_id`: `string`
@@ -3760,52 +3732,31 @@ public final byte[] getBody() {
         }
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p002chat/ChatFragment.java`
 
 #### TranscriptFetchRequest
 
 - File: `com/groupme/android/p002chat/voice/TranscriptFetchRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `TranscriptResponse`
 - Method: `GET`
 
 #### VenuesRequest
 
 - File: `com/groupme/android/p002chat/attachment/location/VenuesRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ArrayList<Venue>`, `Venue.VenuesResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v1/location/places?`
 - Query params: `limit`, `ll`, `near`, `query`
 
 
-### Area: p003conversation (6)
-
-#### GetChatsRequest
-
-- File: `com/groupme/android/p003conversation/GetChatsRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
-- Method: `GET`
-- JSON fields:
-  - `ErrorCode`: `String.valueOf(i)`
-  - `Page`: `String.valueOf(this.currentPage)`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p003conversation/ConversationUtils.java`
-
-#### GetGroupsRequest
-
-- File: `com/groupme/android/p003conversation/GetGroupsRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
-- Method: `GET`
-- JSON fields:
-  - `ErrorCode`: `String.valueOf(i)`
-  - `Page`: `String.valueOf(this.currentPage)`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p003conversation/ConversationUtils.java`; nearby path fragments: `v3/groups`
+### Area: p003conversation (4)
 
 #### GetPinnedConversationsRequest
 
 - File: `com/groupme/android/p003conversation/GetPinnedConversationsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `PinnedConversationsResponse.Response`, `PinnedConversationsResponse`
 - Gson-serialized: `(JsonElement) new JsonObject()`
 - Body source:
 ```java
@@ -3827,6 +3778,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p003conversation/MarkAllAsReadRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `MarkAllReadResponse`
 - JSON fields:
   - `read_at`: `Long.valueOf(this.readAt)`
   - `conversation_ids`: `jsonArray`
@@ -3852,6 +3804,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/p003conversation/UpdatePinnedConversationsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `PUT`
+- URL: `https://api.groupme.com/v4/pinned_conversations`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -3866,8 +3819,6 @@ public final byte[] getBody() {
         return GsonHelper.getInstance().getGson().toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p003conversation/PinnedConversationsHelper.java`
 
 
 ### Area: p004groupinvite (7)
@@ -3876,6 +3827,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p004groupinvite/DeclineGroupInviteRequest.java`
 - Extends: `GroupInviteRequest`
+- Response model(s): `GroupInviteDeclineOutcome`, `GroupInviteDeclineEnvelope`
 - Method: `POST`
 - URL: `https://api.groupme.com/v3/group_invites/{var}/decline?invite_version={var}`
 - Query params: `invite_version`
@@ -3907,6 +3859,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p004groupinvite/GetGroupInviteDetailRequest.java`
 - Extends: `GroupInviteRequest`
+- Response model(s): `GroupInviteDetail`, `GroupInviteDetailEnvelope`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/group_invites/{var}?invite_version={var}`
 - Query params: `invite_version`
@@ -3916,6 +3869,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p004groupinvite/GetGroupInvitesRequest.java`
 - Extends: `GroupInviteRequest`
+- Response model(s): `GroupInvitePage`, `GroupInviteListEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p004groupinvite/GroupInviteRepository.java`; method=`GET`; url=https://api.groupme.com/v3/group_invites?page={var}&limit={var}; nearby path fragments: `https://`
 
@@ -3923,6 +3877,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p004groupinvite/roster/GetInvitedMembersRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `InvitedRosterPage`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3`
 - Query params: `page`
@@ -3931,6 +3886,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p004groupinvite/JoinGroupInviteRequest.java`
 - Extends: `GroupInviteRequest`
+- Response model(s): `GroupInviteJoinOutcome`, `GroupInviteMembershipEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p004groupinvite/GroupInviteRepository.java`; method=`POST`; url=https://api.groupme.com/v3/group_invites/{var}/join?invite_version={var}; nearby path fragments: `https://`
 
@@ -3938,9 +3894,11 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p004groupinvite/roster/UndoInvitedMemberRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Unit`
 - Method: `DELETE`
 - URL: `https://api.groupme.com/v3`
 - Query params: `invite_version`
+- Request body: none observed
 
 
 ### Area: p007util (1)
@@ -3949,23 +3907,19 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/p007util/GroupMeAssetManager.java`
 - Extends: `BaseRequest`
+- Response model(s): `T`
 - Method: `GET`
 
 
-### Area: postregistration (4)
-
-#### ContactsBatchResultRequest
-
-- File: `com/groupme/android/postregistration/repository/ContactsBatchResultRequest.java`
-- Extends: `BaseAuthenticationRequestWithRetry`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/postregistration/repository/PostRegistrationRepository.java`; method=`GET`
+### Area: postregistration (3)
 
 #### GroupSuggestionsRequest
 
 - File: `com/groupme/android/postregistration/repository/GroupSuggestionsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `List<? extends SuggestedGroup>`, `SuggestedGroup.IndexResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/groups/suggestions`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -3974,8 +3928,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/postregistration/repository/PostRegistrationRepository.java`
 
 #### PostRegistrationRepository
 
@@ -4014,13 +3966,26 @@ public final String getBody() {
   - `com/groupme/android/DaggerGroupMeApplication_HiltComponents_SingletonC.java`
 
 
+### Area: powerup (1)
+
+#### EmojiRequest
+
+- File: `com/groupme/android/powerup/emoji/EmojiRequest.java`
+- Extends: `ImageRequest`
+- Endpoint builders: `Endpoints.PowerUps.getEmojiStickerUrl(`
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/powerup/emoji/EmojiLoader.java`
+
+
 ### Area: profile (15)
 
 #### ChangePhoneNumberRequest
 
 - File: `com/groupme/android/profile/change_phone_number/ChangePhoneNumberRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ChangePhoneNumberResult`, `ChangePhoneNumber`
 - Method: `POST`
+- URL: `https://v2.groupme.com/phone_number_changes`
 - JSON fields:
   - `phone_number`: `this.mPhoneNumber`
 - Gson-serialized: `(JsonElement) jsonObject`
@@ -4033,14 +3998,14 @@ public final byte[] getBody() {
         return GsonHelper.getInstance().getGson().toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/ProfileFragment.java`
 
 #### ConfirmEmailVerificationRequest
 
 - File: `com/groupme/android/profile/verify_email/ConfirmEmailVerificationRequest.java`
 - Extends: `EmailVerificationRequest`
+- Response model(s): `ConfirmResult`, `EmailVerificationConfirmEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/verifications/confirm/email`
 - JSON fields:
   - `pin`: `StringsKt.trim(this.pin).toString()`
   - `email_change_id`: `str`
@@ -4059,8 +4024,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/verify_email/VerifyEmailViewModel.java`
 
 #### ConfirmNpsSurveyShownRequest
 
@@ -4074,6 +4037,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/profile/DeleteAccountRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/user/evict`
 - JSON fields:
   - `password`: `this.mPassword.trim()`
 - Body source:
@@ -4084,14 +4048,13 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/ConfirmDeleteAccountFragment.java`
 
 #### DisableMultiFactorAuthRequest
 
 - File: `com/groupme/android/profile/DisableMultiFactorAuthRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/user/mfa`
 - JSON fields:
   - `status`: `VALUE_DISABLE`
 - Body source:
@@ -4104,22 +4067,22 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/ProfileFragment$$ExternalSyntheticLambda45.java`
 
 #### EmailVerificationProfileRequest
 
 - File: `com/groupme/android/profile/verify_email/EmailVerificationProfileRequest.java`
 - Extends: `EmailVerificationRequest`
+- Response model(s): `Profile`, `JsonObject`, `Profile.Response`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/verify_email/VerifyEmailViewModel.java`
+- URL: `https://api.groupme.com/v3/users/me`
 
 #### EnableMultiFactorAuthRequest
 
 - File: `com/groupme/android/profile/EnableMultiFactorAuthRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `MfaEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/user/mfa`
 - JSON fields:
   - `status`: `VALUE_ENABLE`
 - Body source:
@@ -4132,13 +4095,12 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/multi_factor_auth/EnableMfaViewModel.java`
 
 #### GenerateBackupCodeRequest
 
 - File: `com/groupme/android/profile/GenerateBackupCodeRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `MfaEnvelope`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/profile/ProfileFragment.java`; method=`POST`; url=https://api.groupme.com/v3/user/mfa/backup
 
@@ -4146,6 +4108,8 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/profile/GetInterestsListRequest.java`
 - Extends: `AssetRequest`
+- Inherits: `AssetRequest` (method/URL from base class constructor)
+- Response model(s): `List<? extends InterestCategory>`
 - Method: `GET`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/p007util/GroupMeAssetManager.java`; url=https://cdn.groupme.com/assets/interestCharms/interestCharms.{var}.json?version={var}; nearby path fragments: `https://`, `/assets/interestCharms/interestCharms.`
@@ -4154,6 +4118,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/profile/GetUserProfileRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Profile.LegacyResponse.Response`, `Profile.LegacyResponse`
 - Method: `GET`
 - URL: `https://v2.groupme.com/users/{var}`
 - Endpoint builders: `Endpoints.Users.getUpdateUrl(`
@@ -4162,7 +4127,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/profile/verify_email/InitiateEmailVerificationRequest.java`
 - Extends: `EmailVerificationRequest`
+- Response model(s): `InitiateResult`, `EmailVerificationInitiateEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/verifications/initiate/email`
 - JSON fields:
   - `email_change_id`: `str`
   - `email`: `InitiateEmailVerificationRequestKt.normalizeVerificationEmail(str2)`
@@ -4185,14 +4152,14 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/verify_email/VerifyEmailViewModel.java`
 
 #### InitiatePhoneVerificationRequest
 
 - File: `com/groupme/android/profile/verify_phone/InitiatePhoneVerificationRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `InitiateResult`, `PhoneVerificationInitiateEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/verifications/initiate/phone`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -4201,24 +4168,17 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/change_phone_number/ChangePhoneNumberComposeFragment.java`
 
 #### UpdateProfileRequest
 
 - File: `com/groupme/android/profile/UpdateProfileRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Profile.LegacyResponse`
 - Method: `POST`
 - URL: `https://v2.groupme.com/users/{var}`
 - Endpoint builders: `Endpoints.Users.getUpdateUrl(`
 - JSON fields:
   - `user`: `gson.toJsonTree(this.mProperties)`
-  - `StatusCode`: `LoginHelper.getVolleyErrorStatusCode(networkError)`
-  - `SourceCall`: `"UpdateProfileRequest"`
-  - `ErrorMessage`: `volleyErrorMessage`
-  - `StatusCode`: `volleyErrorStatusCode`
-  - `ExceptionType`: `e.getClass().getName()`
-  - `ErrorMessage`: `strConcat`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4234,7 +4194,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/profile/UpdateProfileShareStatusRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ProfileSharingResponse`, `ProfileSharingResponse.Response`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/users/features/share`
 - JSON fields:
   - `status`: `this.mEnabled ? "enable" : "disable"`
 - Body source:
@@ -4245,14 +4207,13 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/ProfileFragment.java`
 
 #### VerifyPhoneNumberRequest
 
 - File: `com/groupme/android/profile/change_phone_number/VerifyPhoneNumberRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://v2.groupme.com/phone_number_changes/{var}/confirm`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -4261,8 +4222,6 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/change_phone_number/VerifyPhoneFragment.java`
 
 
 ### Area: push (1)
@@ -4272,6 +4231,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/push/UnregisterGroupmePushRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://v2.groupme.com/push_registrations/destroy`
 - JSON fields:
   - `registration_id`: `this.mRegistrationId`
 - Body source:
@@ -4282,8 +4242,6 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/account/ClearDataTask.java`
 
 
 ### Area: recap (2)
@@ -4292,15 +4250,17 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/recap/request/GetLatestRecapRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `RecapPayload.Recap`, `RecapPayload`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/recap/repository/RecapsRepository.java`; nearby path fragments: `Lcom/groupme/android/recap/repository/RecapsRepository;`
+- URL: `{var}`
 
 #### TriggerRecapRequest
 
 - File: `com/groupme/android/recap/request/TriggerRecapRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `RecapTriggerResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/recaps{var}/schedule`
 - JSON fields:
   - `group_id`: `this.groupId`
   - `last_read_message_id`: `this.lastReadMessageId`
@@ -4315,8 +4275,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/recap/repository/RecapsRepository.java`
 
 
 ### Area: registration (5)
@@ -4325,7 +4283,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/registration/api/AgeVerifyRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `AgeVerifyEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/registrations/age/verify`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4337,14 +4297,14 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/registration/viewmodel/RegistrationViewModel.java`
 
 #### EmailValidateRequest
 
 - File: `com/groupme/android/registration/api/EmailValidateRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `EmailValidateEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/emails/validate`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4357,14 +4317,14 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/registration/viewmodel/RegistrationViewModel.java`
 
 #### OtpConfirmRequest
 
 - File: `com/groupme/android/registration/api/OtpConfirmRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `OtpConfirmEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/verifications/{var}/confirm`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4376,14 +4336,14 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/registration/viewmodel/RegistrationViewModel.java`
 
 #### PhoneVerifyRequest
 
 - File: `com/groupme/android/registration/api/PhoneVerifyRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `PhoneVerifyEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/registrations/phone/verify`
 - JSON fields:
   - `phone_number`: `this.phoneNumber`
 - Gson-serialized: `(JsonElement) jsonObject`
@@ -4402,14 +4362,14 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/registration/viewmodel/RegistrationViewModel.java`
 
 #### UserCreateRequest
 
 - File: `com/groupme/android/registration/api/UserCreateRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `UserCreateEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/users/create`
 - JSON fields:
   - `phone_number`: `this.phoneNumber`
   - `name`: `this.name`
@@ -4450,8 +4410,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/registration/viewmodel/RegistrationViewModel.java`
 
 
 ### Area: relationship (2)
@@ -4468,18 +4426,32 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/relationship/UserInfoRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Relationship.UserResponse.Response`, `Relationship.UserResponse`
 - Method: `GET`
 - URL: `https://v2.groupme.com/users/{var}?include_shared_groups={var}`
 
 
-### Area: rewards (1)
+### Area: rewards (3)
+
+#### ClaimRewardsCouponRequest
+
+- File: `com/groupme/android/rewards/network/ClaimRewardsCouponRequest.java`
+- Extends: `RewardsCouponRequest`
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/rewards/RewardsRepository.java`; method=`POST`; url=https://api.groupme.com/v3/rewards/coupon{var}/claim
+
+#### GetRewardsCouponRequest
+
+- File: `com/groupme/android/rewards/network/GetRewardsCouponRequest.java`
+- Extends: `RewardsCouponRequest`
+- Call sites (URL/method supplied by caller):
+  - `com/groupme/android/rewards/RewardsRepository.java`; method=`GET`; url=https://api.groupme.com/v3/rewards/coupon; nearby path fragments: `https://`, `/rewards/coupon`, `/claim`
 
 #### RewardsCouponRequest
 
 - File: `com/groupme/android/rewards/network/RewardsCouponRequest.java`
 - Extends: `BaseAuthenticatedRequest`
-- JSON fields:
-  - `Cache-Control`: `"no-store, no-cache"`
+- Response model(s): `RewardCoupon`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -4494,6 +4466,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/settings/sessions/GetAccessTokensRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `List<? extends AccessTokenDto>`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/settings/sessions/ActiveSessionsRepository.java`; method=`GET`; url=https://v2.groupme.com/access_tokens
 
@@ -4510,13 +4483,14 @@ public final byte[] getBody() {
 - File: `com/groupme/android/settings/InvalidateSessionRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/account/AccountUtils$$ExternalSyntheticLambda2.java`
+- URL: `https://v2.groupme.com/access_tokens/current/destroy`
+- Request body: none observed
 
 #### RevokeAccessTokenRequest
 
 - File: `com/groupme/android/settings/sessions/RevokeAccessTokenRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Unit`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/settings/sessions/ActiveSessionsRepository.java`; method=`POST`; url=https://v2.groupme.com/access_tokens/{var}/destroy
 
@@ -4528,6 +4502,7 @@ public final byte[] getBody() {
 - File: `com/groupme/android/shape/AddContactRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/relationships/create`
 - JSON fields:
   - `user_id`: `this.mUserId`
   - `token`: `this.mToken`
@@ -4540,13 +4515,12 @@ public final byte[] getBody() {
         return jsonObject.toString().getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/AddContactFragment.java`
 
 #### CheckIfBlockedRequest
 
 - File: `com/groupme/android/shape/CheckIfBlockedRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Block.BlockIndexResponse`
 - Method: `GET`
 - URL: `https://api.groupme.com/v3/blocks?user={var}`
 - Endpoint builders: `Endpoints.Blocks.getUrl(`
@@ -4555,6 +4529,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/shape/GetContactRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ContactData`, `ContactData.Response`
 - Method: `GET`
 - URL: `https://api.groupme.com/v4/users/{var}/share_token/{var}`
 
@@ -4562,7 +4537,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/shape/ImportContactsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `Relationship.ImportContactResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/relationships/import_contacts`
 - Body source:
 ```java
 public final byte[] getBody() {
@@ -4581,8 +4558,8 @@ public final byte[] getBody() {
 - File: `com/groupme/android/shape/RemoveContactRequest.java`
 - Extends: `BaseAuthenticatedRequest`
 - Method: `DELETE`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/shape/RemoveContactUtils.java`
+- URL: `https://api.groupme.com/v4/relationships/{var}`
+- Request body: none observed
 
 
 ### Area: unreadsync (4)
@@ -4591,7 +4568,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/unreadsync/BatchReadReceiptPostRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `BatchReadReceiptResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/read_receipts`
 - Gson-serialized: `this.batchRequest`
 - Body source:
 ```java
@@ -4606,9 +4585,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/unreadsync/GetReadReceiptsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ReadReceiptsResponse.ReadReceipt[]`, `ReadReceiptsResponse`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/p003conversation/ConversationSyncExecutor.java`
+- URL: `https://api.groupme.com/v4/read_receipts`
 
 #### MarkAllReadV4Request
 
@@ -4629,7 +4608,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/unreadsync/UpdateReadCursorRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `ReadReceiptResponse.Response`, `ReadReceiptResponse`
 - Method: `POST`
+- URL: `https://api.groupme.com/v4/read_receipts/{var}`
 - JSON fields:
   - `last_read_message_id`: `this.lastReadMessageId`
 - Body source:
@@ -4642,8 +4623,6 @@ public final byte[] getBody() {
         return bytes;
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/unreadsync/ReadCursorManager$postReadCursor$1.java`
 
 
 ### Area: usercalendar (1)
@@ -4652,6 +4631,7 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/usercalendar/request/GetUserCalendarEventsRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `UserCalendarEventsResponse`
 - Call sites (URL/method supplied by caller):
   - `com/groupme/android/usercalendar/repository/UserCalendarRepository.java`; method=`GET`; url=https://api.groupme.com/v4/user/events?start_date={var}&end_date={var}&limit=50; nearby path fragments: `https://`, `/user/events?start_date=`
 
@@ -4662,9 +4642,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/verification/GetVerificationNonceRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `NonceResponse`
 - Method: `GET`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/net/ProtectedRequestQueueKt.java`; nearby path fragments: `Ljava/lang/String;`
+- URL: `https://api.groupme.com/v1/nonce`
 
 
 ### Area: welcome (16)
@@ -4673,17 +4653,15 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/welcome/BaseSocialLoginCreateRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `RequestResponse`, `Profile.LegacyResponse`, `MfaChannelEnvelope`, `Registration.Response`
 - Method: `POST`
-- JSON fields:
-  - `StatusCode`: `Integer.valueOf(networkResponse.statusCode).toString()`
-  - `LoginStep`: `"Add Account"`
-  - `NetworkFailed`: `String.valueOf(false)`
-  - `StackTrace`: `strCreateAccount`
+- Request body: none observed
 
 #### CompleteRegistrationRequest
 
 - File: `com/groupme/android/welcome/CompleteRegistrationRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `Registration.Response.ActualResponse`, `Registration.Response`
 - Method: `GET`
 - URL: `https://v2.groupme.com/registrations/{var}/{var}`
 
@@ -4691,7 +4669,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/welcome/ConfirmAgeRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `AgeConfirmEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/verifications/{var}/confirm/dob`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4703,22 +4683,23 @@ public final byte[] getBody() {
         return GsonHelper.getInstance().getGson().toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/change_phone_number/ChangeNumberAgeGateFragment.java`
 
 #### ConfirmNewRegistrationRequest
 
 - File: `com/groupme/android/welcome/ConfirmNewRegistrationRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `Profile.LegacyResponse.Response`, `Profile.LegacyResponse`
 - Method: `POST`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/welcome/WelcomeController.java`
+- URL: `https://v2.groupme.com/registrations/{var}/{var}/confirm_new`
+- Request body: none observed
 
 #### ConfirmPinRequest
 
 - File: `com/groupme/android/welcome/ConfirmPinRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `Profile.LegacyResponse.Response`, `Profile.LegacyResponse`
 - Method: `POST`
+- URL: `https://v2.groupme.com/registrations/{var}/{var}/confirm`
 - JSON fields:
   - `registration`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
@@ -4732,14 +4713,14 @@ public final byte[] getBody() {
         return GsonHelper.getInstance().getGson().toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/login/VerifyMfaFragment.java`
 
 #### CreateEmailRegistrationRequest
 
 - File: `com/groupme/android/welcome/CreateEmailRegistrationRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `Registration`, `Registration.Response`
 - Method: `POST`
+- URL: `https://v2.groupme.com/registrations/email_create`
 - JSON fields:
   - `registration`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
@@ -4754,13 +4735,14 @@ public final byte[] getBody() {
         return GsonHelper.getInstance().getGson().toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/welcome/SignupFragment.java`
 
 #### FacebookCreateRequest
 
 - File: `com/groupme/android/welcome/facebook/FacebookCreateRequest.java`
 - Extends: `BaseSocialLoginCreateRequest`
+- Inherits: `BaseSocialLoginCreateRequest` (method/URL from base class constructor)
+- Method: `POST`
+- URL: `https://v2.groupme.com/registrations/facebook_create`
 - JSON fields:
   - `registration`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
@@ -4789,6 +4771,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/welcome/google/GoogleCreateRequest.java`
 - Extends: `BaseSocialLoginCreateRequest`
+- Inherits: `BaseSocialLoginCreateRequest` (method/URL from base class constructor)
+- Method: `POST`
+- URL: `https://v2.groupme.com/registrations/google_plus`
 - JSON fields:
   - `registration`: `jsonObject2`
 - Gson-serialized: `(JsonElement) jsonObject`
@@ -4818,12 +4803,12 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/welcome/google/GoogleCreateV3Request.java`
 - Extends: `BaseSocialLoginCreateRequest`
+- Inherits: `BaseSocialLoginCreateRequest` (method/URL from base class constructor)
+- Response model(s): `GoogleV3Response`, `MfaChannelEnvelope`
+- Method: `POST`
+- URL: `https://api.groupme.com/v3/registrations/google`
 - JSON fields:
   - `registration`: `jsonObject`
-  - `StatusCode`: `Integer.valueOf(networkResponse.statusCode).toString()`
-  - `StackTrace`: `strCreateAccount`
-  - `LoginStep`: `"Add Account"`
-  - `NetworkFailed`: `String.valueOf(false)`
 - Gson-serialized: `(JsonElement) jsonObject3`
 - Body source:
 ```java
@@ -4854,21 +4839,21 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/welcome/InitiateDobRequest.java`
 - Extends: `BaseAuthenticatedRequest`
+- Response model(s): `LoginResponse`
 - Method: `POST`
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/support/EnterBirthdayActivity.java`
+- URL: `https://api.groupme.com/v3/verifications/initiate_dob`
+- Request body: none observed
 
 #### MicrosoftCreateRequest
 
 - File: `com/groupme/android/welcome/microsoft/MicrosoftCreateRequest.java`
 - Extends: `BaseSocialLoginCreateRequest`
+- Inherits: `BaseSocialLoginCreateRequest` (method/URL from base class constructor)
+- Response model(s): `MicrosoftResponse`, `MfaChannelEnvelope`
+- Method: `POST`
 - JSON fields:
   - `microsoft_access_token`: `this.mAuthToken`
   - `microsoft_refresh_token`: `skip`
-  - `StatusCode`: `Integer.valueOf(networkResponse.statusCode).toString()`
-  - `StackTrace`: `strCreateAccount`
-  - `LoginStep`: `"Add Account"`
-  - `NetworkFailed`: `String.valueOf(false)`
 - Gson-serialized: `(JsonElement) jsonObject`; `(JsonElement) jsonObject5`
 - Body source:
 ```java
@@ -4912,7 +4897,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/welcome/PasswordResetRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `Result`, `PasswordResetResponse`
 - Method: `POST`
+- URL: `https://v2.groupme.com/email_password_resets`
 - JSON fields:
   - `phone_number`: `str`
 - Gson-serialized: `(JsonElement) jsonObject`
@@ -4930,21 +4917,17 @@ public final byte[] getBody() {
         return GsonHelper.getInstance().getGson().toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/login/WelcomeBackFragment.java`
 
 #### RecoverAccountRequest
 
 - File: `com/groupme/android/welcome/create_account/RecoverAccountRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `AccountRecoveryEnvelope.Response`, `AccountRecoveryEnvelope`, `LoginResponse`
 - Method: `POST`
+- URL: `https://v2.groupme.com/registrations/change_number`
 - Endpoint builders: `Endpoints.Users.getDeleteSmsModeUrl(`
 - JSON fields:
   - `phone_number`: `this.mNewPhoneNumber`
-  - `StatusCode`: `Integer.valueOf(i).toString()`
-  - `StackTrace`: `strCreateAccount`
-  - `LoginStep`: `"Add Account"`
-  - `NetworkFailed`: `String.valueOf(false)`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -4957,13 +4940,12 @@ public final byte[] getBody() {
         return GsonHelper.getInstance().getGson().toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/login/VerifyMfaFragment.java`
 
 #### RegistrationUpdateRequest
 
 - File: `com/groupme/android/welcome/RegistrationUpdateRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `Registration`, `Registration.Response`
 - Method: `POST`
 - URL: `https://v2.groupme.com/v2/registrations/{var}/{var}`
 - JSON fields:
@@ -4983,7 +4965,9 @@ public final byte[] getBody() {
 
 - File: `com/groupme/android/welcome/SendPinRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `Registration`, `Registration.Response`
 - Method: `POST`
+- URL: `https://v2.groupme.com/registrations/{var}/{var}/send_pin`
 - JSON fields:
   - `phone_number`: `this.mRegistration.phone_number`
   - `registration`: `jsonObject2`
@@ -4999,14 +4983,14 @@ public final byte[] getBody() {
         return GsonHelper.getInstance().getGson().toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/welcome/AgeGateFragment$$ExternalSyntheticLambda2.java`
 
 #### VerifyAgeRequest
 
 - File: `com/groupme/android/welcome/VerifyAgeRequest.java`
 - Extends: `BaseRequest`
+- Response model(s): `AgeVerificationEnvelope`
 - Method: `POST`
+- URL: `https://api.groupme.com/v3/verifications/{var}/verify/dob`
 - Gson-serialized: `(JsonElement) jsonObject`
 - Body source:
 ```java
@@ -5018,11 +5002,9 @@ public final byte[] getBody() {
         return GsonHelper.getInstance().getGson().toJson((JsonElement) jsonObject).getBytes();
     }
 ```
-- Call sites (URL/method supplied by caller):
-  - `com/groupme/android/profile/change_phone_number/ChangeNumberAgeGateFragment.java`
 
 
-## Appendix: classes with no directly-recoverable HTTP evidence (11)
+## Appendix: classes with no directly-recoverable HTTP evidence (13)
 
 These matched the request-name scan but contain no method/URL/body/call-site evidence in the decompiled output. Three groups appear here:
 
@@ -5030,15 +5012,17 @@ These matched the request-name scan but contain no method/URL/body/call-site evi
 2. **Intermediate abstract bases** (e.g. `BaseAuthenticatedRequest`, `GroupInviteRequest`, `EmailVerificationRequest`) — their subclasses carry the method/URL and are cataloged above.
 3. **Request classes whose constructors jadx stripped** (Kotlin classes with no `super()` in the decompiled body and no visible instantiation) — these ARE outbound API requests; their URL can be inferred from sibling classes in the same package (noted per-class below when applicable).
 
-- `PreferenceStorage`; `com/groupme/android/account/PreferenceStorage.java`
-- `GetCopilotSessionRequest`; `com/groupme/android/copilot/askcopilot/request/GetCopilotSessionRequest.java`; extends `BaseAuthenticatedRequest`
-- `GetPinnedMessagesPreviewRequest`; `com/groupme/android/group/GetPinnedMessagesPreviewRequest.java`; extends `BaseAuthenticatedRequest`
-- `EditMessagePayloadBuilder`; `com/groupme/android/message/EditMessagePayloadBuilder.java`
-- `BaseAuthenticationRequestWithRetry`; `com/groupme/android/net/BaseAuthenticationRequestWithRetry.java`; extends `BaseCorrelatedAuthenticationRequest`
-- `BaseCorrelatedAuthenticationRequest`; `com/groupme/android/net/BaseCorrelatedAuthenticationRequest.java`; extends `BaseAuthenticatedRequest`
-- `GetUsersPresenceRequest`; `com/groupme/android/net/presence/GetUsersPresenceRequest.java`; extends `BaseAuthenticatedRequest`
-- `GroupInviteRequest`; `com/groupme/android/p004groupinvite/GroupInviteRequest.java`; extends `BaseAuthenticatedRequest`
-- `EmailVerificationRequest`; `com/groupme/android/profile/verify_email/EmailVerificationRequest.java`; extends `BaseAuthenticatedRequest`
-- `PushRegistrationHelper`; `com/groupme/android/push/PushRegistrationHelper.java`; gson: `pushRegistration2`, `pushRegistration2`, `pushRegistration2`, `pushRegistration2`
-- `GroupInviteAttachmentProjection`; `com/groupme/api/GroupInviteAttachmentProjection.java`; gson: ``, `(JsonElement) toJsonObject()`
+- `PreferenceStorage`; `com/groupme/android/account/PreferenceStorage.java`; response model(s): `LinkedHashSet`; sibling URLs in package: `https://api.groupme.com/v3/users/me/settings`; `https://api.groupme.com/v3/users/sms_mode`; `https://v2.groupme.com/users/{var}`
+- `GetCopilotSessionRequest`; `com/groupme/android/copilot/askcopilot/request/GetCopilotSessionRequest.java`; extends `BaseAuthenticatedRequest`; response model(s): `GetSessionResponse`; sibling URLs in package: `https://api.groupme.com/v1/copilot/sessions`
+- `GetPinnedMessagesPreviewRequest`; `com/groupme/android/group/GetPinnedMessagesPreviewRequest.java`; extends `BaseAuthenticatedRequest`; response model(s): `Message.PinnedPreviewResponse`, `Message.PinnedPreviewGroupResponse`, `Message.PinnedPreviewDMResponse`; sibling URLs in package: `https://api.groupme.com/v1/location/nearby?latitude={var}&longitude={var}`; `https://api.groupme.com/v3/groups`; `https://api.groupme.com/v3/groups/change_owners`; `https://api.groupme.com/v3/groups/former`
+- `EditMessagePayloadBuilder`; `com/groupme/android/message/EditMessagePayloadBuilder.java`; sibling URLs in package: `https://api.groupme.com/v3/chats/{var}/approve`; `https://api.groupme.com/v3/conversations/{var}/messages/{var}`; `https://api.groupme.com/v3/groups/{var}/messages`; `https://api.groupme.com/v3/messages/{var}/{var}/{var}`
+- `BaseAuthenticationRequestWithRetry`; `com/groupme/android/net/BaseAuthenticationRequestWithRetry.java`; extends `BaseCorrelatedAuthenticationRequest`; response model(s): `T`, `Map`
+- `BaseCorrelatedAuthenticationRequest`; `com/groupme/android/net/BaseCorrelatedAuthenticationRequest.java`; extends `BaseAuthenticatedRequest`; response model(s): `T`
+- `BaseRequest`; `com/groupme/android/net/BaseRequest.java`; extends `Request`; response model(s): `T`
+- `GetUsersPresenceRequest`; `com/groupme/android/net/presence/GetUsersPresenceRequest.java`; extends `BaseAuthenticatedRequest`; response model(s): `UsersPresenceResponse`; sibling URLs in package: `https://api.groupme.com/v1/presence/status`; `https://api.groupme.com/v1/presence/users/{var}`
+- `GroupInviteRequest`; `com/groupme/android/p004groupinvite/GroupInviteRequest.java`; extends `BaseAuthenticatedRequest`; response model(s): `T`; sibling URLs in package: `https://api.groupme.com/v3/group_invites/{var}/decline?invite_version={var}`; `https://api.groupme.com/v3/group_invites/{var}?invite_version={var}`
+- `EmailVerificationRequest`; `com/groupme/android/profile/verify_email/EmailVerificationRequest.java`; extends `BaseAuthenticatedRequest`; response model(s): `T`; sibling URLs in package: `https://api.groupme.com/v3/users/me`; `https://api.groupme.com/v3/verifications/confirm/email`; `https://api.groupme.com/v3/verifications/initiate/email`
+- `PushRegistrationHelper`; `com/groupme/android/push/PushRegistrationHelper.java`; response model(s): `PushRegistration.Response`; gson: `pushRegistration2`, `pushRegistration2`, `pushRegistration2`, `pushRegistration2`; sibling URLs in package: `https://v2.groupme.com/push_registrations/destroy`
+- `GroupInviteAttachmentProjection`; `com/groupme/api/GroupInviteAttachmentProjection.java`; response model(s): `Message.Attachment`; gson: ``, `(JsonElement) toJsonObject()`
+- `Request`; `com/groupme/net/Request.java`; extends `Request`; response model(s): `T`
 
