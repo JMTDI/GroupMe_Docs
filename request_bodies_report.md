@@ -5476,7 +5476,40 @@ above does not show.
   **start + 1 hour**. If the start is moved to or past the end, the end
   resets to start + 1 hour. Default event duration = 1 hour.
 
-**Unread count of 1 when no count is available (`DmExistsTask`)**
+**Unread count of 1 when the server sends no count**
+
+*General chats — the "1" is a real local count, not a constant.* There is no
+explicit `max(count, 1)` fallback anywhere in the APK for ordinary chats.
+The unread count shown for a chat with no server-supplied count comes from
+the app's local SQLite state:
+
+- Every `messages` row defaults to `read = 0`. A SQL trigger
+  `message_insert_trigger` (`AFTER INSERT ON messages ... WHEN new.read = 0`)
+  runs `UPDATE groups SET unread_count = unread_count + 1` /
+  `UPDATE chats SET unread_count = unread_count + 1` for the new message's
+  conversation. Receiving one unread message therefore makes the chat's
+  stored count 1 even if the server never sent a count.
+- With the unread-sync remote config (ECS `unreadSync`) enabled — the current
+  production path — conversation-list requests **omit**
+  `include=unread_count` entirely, and the ingestion code skips writing any
+  server count at all; unread state is derived purely from local messages and
+  the read cursor.
+- When the read cursor advances (chat opened, mark-as-read),
+  `ReadCursorManager.applyCursorForKey` marks local messages
+  (`read = 0 AND message_id <= cursor`) as read and recomputes
+  `unread_count` as the remaining local count of unread messages (excluding
+  the user's own and system messages); `MarkAsReadUtils` and mark-all-read
+  write 0.
+- In the legacy mode (unread-sync disabled), requests include
+  `include=unread_count` and the server value is ingested as
+  `Math.max(unread_count, 0)`; a missing field deserializes to 0 and the
+  badge is hidden.
+- Client implication: showing **1** for "unread chat with no count" matches
+  the official app's observable behavior, but that 1 is the count of locally
+  stored unread messages — not a server value and not a forced constant. The
+  only forced-1 constant in the APK is the DM-request case below.
+
+*DM requests — forced 1 (`DmExistsTask`)*
 
 - For DM requests — conversations whose server `requires_approval` chat
   field is true (stored locally as `is_dm_request = 1`) — the app forces the
